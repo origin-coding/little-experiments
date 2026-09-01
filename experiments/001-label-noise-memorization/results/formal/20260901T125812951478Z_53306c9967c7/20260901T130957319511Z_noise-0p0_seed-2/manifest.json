@@ -1,0 +1,51 @@
+{
+  "artifacts": {
+    "best_checkpoint": "best.pt",
+    "final_checkpoint": "final.pt",
+    "metrics": "metrics.csv"
+  },
+  "best_validation_epoch": 14,
+  "config": {
+    "data": {
+      "data_seed": 2025,
+      "noise_ratio": 0.0,
+      "root": "E:\\little-experiments-001\\experiments\\001-label-noise-memorization\\.data"
+    },
+    "loader": {
+      "batch_size": 128,
+      "num_workers": 0,
+      "pin_memory": false
+    },
+    "model": {
+      "name": "small_cnn"
+    },
+    "optimization": {
+      "learning_rate": 0.001,
+      "name": "adam"
+    },
+    "training": {
+      "epochs": 30,
+      "train_seed": 2
+    }
+  },
+  "environment": {
+    "device": "xpu",
+    "device_name": "Intel(R) Arc(TM) 140T GPU (32GB)",
+    "python": "3.14.7",
+    "torch": "2.13.0+xpu",
+    "torchvision": "0.28.0+xpu"
+  },
+  "finished_at": "2026-09-01T13:15:29.870074+00:00",
+  "git": {
+    "commit": "53306c9967c701911cbed0287d61f17283e0bd2f",
+    "dirty": false
+  },
+  "model": {
+    "name": "small_cnn",
+    "trainable_parameters": 421642
+  },
+  "run_id": "20260901T130957319511Z_noise-0p0_seed-2",
+  "run_kind": "formal",
+  "schema_version": 1,
+  "started_at": "2026-09-01T13:09:57.319511+00:00"
+}
