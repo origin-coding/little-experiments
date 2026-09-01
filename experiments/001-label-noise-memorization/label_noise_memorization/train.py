@@ -46,6 +46,13 @@ class CollatedBatch(TypedDict):
     is_corrupted: Tensor
 
 
+class GitMetadata(TypedDict):
+    """Git revision captured before an experiment run starts."""
+
+    commit: str | None
+    dirty: bool | None
+
+
 EpochCallback = Callable[[EpochMetrics], None]
 
 
@@ -201,6 +208,7 @@ def run_training(
     config: ExperimentConfig,
     *,
     on_epoch_end: EpochCallback | None = None,
+    git_metadata: GitMetadata | None = None,
 ) -> TrainingRun:
     """Train for every configured epoch and write reproducible run artifacts."""
 
@@ -252,6 +260,7 @@ def run_training(
         device=device,
         started_at=started_at,
         finished_at=datetime.now(UTC),
+        git_metadata=git_metadata,
     )
     return TrainingRun(
         run_directory=run_directory,
@@ -278,6 +287,7 @@ def _write_run_artifacts(
     device: torch.device,
     started_at: datetime,
     finished_at: datetime,
+    git_metadata: GitMetadata | None = None,
 ) -> Path:
     run_id = _run_id(config, started_at)
     run_directory = config.output.root / run_id
@@ -310,7 +320,7 @@ def _write_run_artifacts(
         "run_kind": config.run_kind,
         "started_at": started_at.isoformat(),
         "finished_at": finished_at.isoformat(),
-        "git": _git_metadata(),
+        "git": read_git_metadata() if git_metadata is None else git_metadata,
         "environment": {
             "python": platform.python_version(),
             "torch": torch.__version__,
@@ -367,7 +377,9 @@ def _config_metadata(config: ExperimentConfig) -> dict[str, Any]:
     }
 
 
-def _git_metadata() -> dict[str, str | bool | None]:
+def read_git_metadata() -> GitMetadata:
+    """Read the current commit and whether tracked or untracked changes exist."""
+
     commit = _git_output("rev-parse", "HEAD")
     status = _git_output("status", "--porcelain")
     return {

@@ -124,7 +124,7 @@ class OptimizationConfig:
 
     def __post_init__(self) -> None:
         if self.name != "adam":
-            raise ValueError("the development optimizer must be adam")
+            raise ValueError("the experiment optimizer must be adam")
         if isinstance(self.learning_rate, bool) or not isinstance(
             self.learning_rate, (int, float)
         ):
@@ -161,7 +161,72 @@ class ExperimentConfig:
             raise ValueError("run_kind must be development or formal")
 
 
-_EXPECTED_KEYS = {
+@dataclass(frozen=True, slots=True)
+class FormalPlanConfig:
+    """Locked configuration for the twelve-run primary comparison."""
+
+    run_kind: RunKind
+    data_root: Path
+    data_seed: int
+    noise_ratios: tuple[float, ...]
+    download: bool
+    model: ModelConfig
+    train_seeds: tuple[int, ...]
+    epochs: int
+    batch_size: int
+    num_workers: int
+    pin_memory: bool
+    optimization: OptimizationConfig
+    device: DevicePreference
+    output_root: Path
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "data_root", Path(self.data_root))
+        object.__setattr__(self, "output_root", Path(self.output_root))
+
+        if self.run_kind != "formal":
+            raise ValueError("a formal plan must have run_kind='formal'")
+
+        if any(
+            isinstance(ratio, bool) or not isinstance(ratio, (int, float))
+            for ratio in self.noise_ratios
+        ):
+            raise TypeError("noise_ratios must contain only numbers")
+        noise_ratios = tuple(float(ratio) for ratio in self.noise_ratios)
+        object.__setattr__(self, "noise_ratios", noise_ratios)
+        if noise_ratios != PRIMARY_NOISE_RATIOS:
+            raise ValueError(
+                "formal noise_ratios must exactly match "
+                f"{PRIMARY_NOISE_RATIOS}, got {noise_ratios}"
+            )
+
+        if any(
+            isinstance(seed, bool) or not isinstance(seed, int)
+            for seed in self.train_seeds
+        ):
+            raise TypeError("train_seeds must contain only integers")
+        if len(self.train_seeds) != 3 or len(set(self.train_seeds)) != 3:
+            raise ValueError("formal train_seeds must contain three distinct seeds")
+
+        for noise_ratio in noise_ratios:
+            DataConfig(
+                data_root=self.data_root,
+                data_seed=self.data_seed,
+                noise_ratio=noise_ratio,
+                download=self.download,
+            )
+        for train_seed in self.train_seeds:
+            TrainConfig(
+                train_seed=train_seed,
+                epochs=self.epochs,
+                batch_size=self.batch_size,
+                num_workers=self.num_workers,
+                pin_memory=self.pin_memory,
+                device=self.device,
+            )
+
+
+_EXPERIMENT_EXPECTED_KEYS = {
     "experiment": {"run_kind"},
     "data": {"root", "data_seed", "noise_ratio", "download"},
     "model": {"name"},
@@ -172,9 +237,23 @@ _EXPECTED_KEYS = {
     "output": {"root"},
 }
 
+_FORMAL_EXPECTED_KEYS = {
+    "experiment": {"run_kind"},
+    "data": {"root", "data_seed", "noise_ratios", "download"},
+    "model": {"name"},
+    "loader": {"batch_size", "num_workers", "pin_memory"},
+    "training": {"train_seeds", "epochs"},
+    "optimization": {"name", "learning_rate"},
+    "runtime": {"device"},
+    "output": {"root"},
+}
 
-def _validate_schema(raw: dict[str, Any]) -> None:
-    expected_sections = set(_EXPECTED_KEYS)
+
+def _validate_schema(
+    raw: dict[str, Any],
+    expected_keys: dict[str, set[str]],
+) -> None:
+    expected_sections = set(expected_keys)
     sections = set(raw)
     missing_sections = expected_sections - sections
     unknown_sections = sections - expected_sections
@@ -183,14 +262,14 @@ def _validate_schema(raw: dict[str, Any]) -> None:
     if unknown_sections:
         raise ConfigurationError(f"unknown TOML sections: {sorted(unknown_sections)}")
 
-    for section_name, expected_keys in _EXPECTED_KEYS.items():
+    for section_name, section_expected_keys in expected_keys.items():
         section = raw[section_name]
         if not isinstance(section, dict):
             raise ConfigurationError(f"TOML section [{section_name}] must be a table")
 
         keys = set(section)
-        missing_keys = expected_keys - keys
-        unknown_keys = keys - expected_keys
+        missing_keys = section_expected_keys - keys
+        unknown_keys = keys - section_expected_keys
         if missing_keys:
             raise ConfigurationError(
                 f"missing keys in [{section_name}]: {sorted(missing_keys)}"
@@ -208,7 +287,7 @@ def load_experiment_config(path: Path | str) -> ExperimentConfig:
     with config_path.open("rb") as file:
         raw = tomllib.load(file)
 
-    _validate_schema(raw)
+    _validate_schema(raw, _EXPERIMENT_EXPECTED_KEYS)
 
     experiment_table = raw["experiment"]
     data_table = raw["data"]
@@ -256,3 +335,59 @@ def load_experiment_config(path: Path | str) -> ExperimentConfig:
         ),
         output=OutputConfig(root=output_root),
     )
+
+
+def load_formal_plan_config(path: Path | str) -> FormalPlanConfig:
+    """Load the strict matrix configuration for all twelve formal runs."""
+
+    config_path = Path(path)
+    with config_path.open("rb") as file:
+        raw = tomllib.load(file)
+
+    _validate_schema(raw, _FORMAL_EXPECTED_KEYS)
+
+    experiment_table = raw["experiment"]
+    data_table = raw["data"]
+    model_table = raw["model"]
+    loader_table = raw["loader"]
+    training_table = raw["training"]
+    optimization_table = raw["optimization"]
+    runtime_table = raw["runtime"]
+    output_table = raw["output"]
+
+    data_root = _resolve_project_path(data_table["root"], "[data].root")
+    output_root = _resolve_project_path(output_table["root"], "[output].root")
+
+    noise_ratios_value = data_table["noise_ratios"]
+    if not isinstance(noise_ratios_value, list):
+        raise ConfigurationError("[data].noise_ratios must be an array")
+    train_seeds_value = training_table["train_seeds"]
+    if not isinstance(train_seeds_value, list):
+        raise ConfigurationError("[training].train_seeds must be an array")
+
+    return FormalPlanConfig(
+        run_kind=experiment_table["run_kind"],
+        data_root=data_root,
+        data_seed=data_table["data_seed"],
+        noise_ratios=tuple(noise_ratios_value),
+        download=data_table["download"],
+        model=ModelConfig(name=model_table["name"]),
+        train_seeds=tuple(train_seeds_value),
+        epochs=training_table["epochs"],
+        batch_size=loader_table["batch_size"],
+        num_workers=loader_table["num_workers"],
+        pin_memory=loader_table["pin_memory"],
+        optimization=OptimizationConfig(
+            name=optimization_table["name"],
+            learning_rate=optimization_table["learning_rate"],
+        ),
+        device=runtime_table["device"],
+        output_root=output_root,
+    )
+
+
+def _resolve_project_path(value: Any, field_name: str) -> Path:
+    if not isinstance(value, str):
+        raise ConfigurationError(f"{field_name} must be a string path")
+    path = Path(value)
+    return path if path.is_absolute() else PROJECT_ROOT / path

@@ -1,0 +1,30 @@
+[experiment]
+run_kind = "formal"
+
+[data]
+root = ".data"
+data_seed = 2025
+noise_ratios = [0.0, 0.1, 0.2, 0.4]
+download = false
+
+[model]
+name = "small_cnn"
+
+[loader]
+batch_size = 128
+num_workers = 0
+pin_memory = false
+
+[training]
+train_seeds = [0, 1, 2]
+epochs = 30
+
+[optimization]
+name = "adam"
+learning_rate = 0.001
+
+[runtime]
+device = "auto"
+
+[output]
+root = "results/formal"

@@ -1,4 +1,4 @@
-"""Typer command-line interface for development experiment workflows."""
+"""Typer command-line interface for experiment workflows."""
 
 from dataclasses import replace
 from enum import StrEnum
@@ -10,14 +10,18 @@ import typer
 from label_noise_memorization.config import (
     PROJECT_ROOT,
     ExperimentConfig,
+    FormalPlanConfig,
     load_experiment_config,
+    load_formal_plan_config,
 )
 from label_noise_memorization.data import download_fashion_mnist
 from label_noise_memorization.device import DevicePreference
+from label_noise_memorization.formal import run_formal_batch
 from label_noise_memorization.metrics import EpochMetrics
 from label_noise_memorization.train import run_training, run_training_smoke
 
 DEFAULT_CONFIG_PATH = PROJECT_ROOT / "configs" / "development.toml"
+DEFAULT_FORMAL_CONFIG_PATH = PROJECT_ROOT / "configs" / "formal.toml"
 
 app = typer.Typer(
     no_args_is_help=True,
@@ -60,6 +64,13 @@ def _load_config(path: Path, device: DeviceOption | None) -> ExperimentConfig:
     )
 
 
+def _load_formal_plan(path: Path, device: DeviceOption | None) -> FormalPlanConfig:
+    plan = load_formal_plan_config(path)
+    if device is None:
+        return plan
+    return replace(plan, device=_DEVICE_PREFERENCES[device])
+
+
 @app.command("prepare-data")
 def prepare_data(config: ConfigPath = DEFAULT_CONFIG_PATH) -> None:
     """Download the untouched Fashion-MNIST files."""
@@ -95,8 +106,52 @@ def train(
     typer.echo(f"Run artifacts written to {result.run_directory}")
 
 
+@app.command("formal")
+def formal_run(
+    config: ConfigPath = DEFAULT_FORMAL_CONFIG_PATH,
+    device: DeviceOverride = None,
+) -> None:
+    """Run the locked four-ratio by three-seed formal comparison."""
+
+    result = run_formal_batch(
+        _load_formal_plan(config, device),
+        on_run_start=_show_formal_run_start,
+        on_epoch_end=_show_formal_epoch,
+    )
+    typer.echo(f"Formal batch written to {result.batch_directory}")
+
+
 def _show_epoch(metrics: EpochMetrics) -> None:
+    typer.echo(_format_epoch(metrics))
+
+
+def _show_formal_run_start(
+    run_index: int,
+    total_runs: int,
+    config: ExperimentConfig,
+) -> None:
     typer.echo(
+        f"Starting run {run_index:02d}/{total_runs:02d}: "
+        f"noise={config.data.noise_ratio:.1f}, seed={config.train.train_seed}"
+    )
+
+
+def _show_formal_epoch(
+    run_index: int,
+    total_runs: int,
+    config: ExperimentConfig,
+    metrics: EpochMetrics,
+) -> None:
+    typer.echo(
+        f"[{run_index:02d}/{total_runs:02d}] "
+        f"noise={config.data.noise_ratio:.1f} "
+        f"seed={config.train.train_seed} "
+        f"{_format_epoch(metrics)}"
+    )
+
+
+def _format_epoch(metrics: EpochMetrics) -> str:
+    return (
         f"epoch={metrics.epoch:03d} "
         f"train_loss={metrics.training_loss:.4f} "
         f"clean_acc={metrics.clean_training_accuracy:.4f} "

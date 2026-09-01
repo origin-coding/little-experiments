@@ -15,7 +15,7 @@ from label_noise_memorization.config import (
     TrainConfig,
 )
 from label_noise_memorization.metrics import EpochMetrics
-from label_noise_memorization.train import _write_run_artifacts
+from label_noise_memorization.train import GitMetadata, _write_run_artifacts
 
 
 def test_run_artifacts_preserve_metrics_metadata_and_checkpoints(
@@ -46,6 +46,7 @@ def test_run_artifacts_preserve_metrics_metadata_and_checkpoints(
     ]
     best_state = {"weight": torch.tensor([1.0])}
     final_state = {"weight": torch.tensor([2.0])}
+    git_metadata = GitMetadata(commit="abc123", dirty=False)
 
     run_directory = _write_run_artifacts(
         config=config,
@@ -56,6 +57,7 @@ def test_run_artifacts_preserve_metrics_metadata_and_checkpoints(
         device=torch.device("cpu"),
         started_at=datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC),
         finished_at=datetime(2026, 1, 2, 3, 4, 6, tzinfo=UTC),
+        git_metadata=git_metadata,
     )
 
     with (run_directory / "metrics.csv").open(
@@ -74,6 +76,7 @@ def test_run_artifacts_preserve_metrics_metadata_and_checkpoints(
     assert manifest["config"]["data"]["noise_ratio"] == pytest.approx(0.2)
     assert manifest["config"]["training"]["train_seed"] == 11
     assert manifest["best_validation_epoch"] == 1
+    assert manifest["git"] == git_metadata
 
     best_checkpoint = torch.load(
         run_directory / "best.pt",
