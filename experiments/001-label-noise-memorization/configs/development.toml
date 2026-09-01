@@ -17,6 +17,14 @@ pin_memory = false
 
 [training]
 train_seed = 0
+epochs = 5
+
+[optimization]
+name = "adam"
+learning_rate = 0.001
 
 [runtime]
 device = "auto"
+
+[output]
+root = "results/debug"

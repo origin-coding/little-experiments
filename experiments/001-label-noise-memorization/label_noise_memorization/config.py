@@ -9,6 +9,7 @@ from label_noise_memorization.device import DevicePreference
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATA_ROOT = PROJECT_ROOT / ".data"
+DEFAULT_OUTPUT_ROOT = PROJECT_ROOT / "results" / "debug"
 
 FASHION_MNIST_TRAINING_SIZE = 60_000
 TRAIN_SIZE = 50_000
@@ -18,6 +19,7 @@ NUM_CLASSES = 10
 PRIMARY_NOISE_RATIOS = (0.0, 0.1, 0.2, 0.4)
 
 RunKind = Literal["development", "formal"]
+OptimizerName = Literal["adam"]
 
 
 class ConfigurationError(ValueError):
@@ -26,6 +28,10 @@ class ConfigurationError(ValueError):
 
 def _default_data_root() -> Path:
     return DEFAULT_DATA_ROOT
+
+
+def _default_output_root() -> Path:
+    return DEFAULT_OUTPUT_ROOT
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +86,7 @@ class TrainConfig:
     """
 
     train_seed: int = 0
+    epochs: int = 5
     batch_size: int = 128
     num_workers: int = 0
     pin_memory: bool = False
@@ -90,6 +97,10 @@ class TrainConfig:
             raise TypeError("train_seed must be an integer")
         if self.train_seed < 0:
             raise ValueError("train_seed must be non-negative")
+        if isinstance(self.epochs, bool) or not isinstance(self.epochs, int):
+            raise TypeError("epochs must be an integer")
+        if self.epochs <= 0:
+            raise ValueError("epochs must be positive")
         if isinstance(self.batch_size, bool) or not isinstance(self.batch_size, int):
             raise TypeError("batch_size must be an integer")
         if self.batch_size <= 0:
@@ -105,6 +116,36 @@ class TrainConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class OptimizationConfig:
+    """The fixed optimizer family and its controlled learning rate."""
+
+    name: OptimizerName = "adam"
+    learning_rate: float = 0.001
+
+    def __post_init__(self) -> None:
+        if self.name != "adam":
+            raise ValueError("the development optimizer must be adam")
+        if isinstance(self.learning_rate, bool) or not isinstance(
+            self.learning_rate, (int, float)
+        ):
+            raise TypeError("learning_rate must be a number")
+        learning_rate = float(self.learning_rate)
+        object.__setattr__(self, "learning_rate", learning_rate)
+        if learning_rate <= 0.0:
+            raise ValueError("learning_rate must be positive")
+
+
+@dataclass(frozen=True, slots=True)
+class OutputConfig:
+    """Location for generated development or formal run artifacts."""
+
+    root: Path = field(default_factory=_default_output_root)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "root", Path(self.root))
+
+
+@dataclass(frozen=True, slots=True)
 class ExperimentConfig:
     """Fully resolved configuration for one development or formal run."""
 
@@ -112,6 +153,8 @@ class ExperimentConfig:
     data: DataConfig
     model: ModelConfig
     train: TrainConfig
+    optimization: OptimizationConfig
+    output: OutputConfig
 
     def __post_init__(self) -> None:
         if self.run_kind not in ("development", "formal"):
@@ -123,8 +166,10 @@ _EXPECTED_KEYS = {
     "data": {"root", "data_seed", "noise_ratio", "download"},
     "model": {"name"},
     "loader": {"batch_size", "num_workers", "pin_memory"},
-    "training": {"train_seed"},
+    "training": {"train_seed", "epochs"},
+    "optimization": {"name", "learning_rate"},
     "runtime": {"device"},
+    "output": {"root"},
 }
 
 
@@ -170,7 +215,9 @@ def load_experiment_config(path: Path | str) -> ExperimentConfig:
     model_table = raw["model"]
     loader_table = raw["loader"]
     training_table = raw["training"]
+    optimization_table = raw["optimization"]
     runtime_table = raw["runtime"]
+    output_table = raw["output"]
 
     data_root_value = data_table["root"]
     if not isinstance(data_root_value, str):
@@ -178,6 +225,13 @@ def load_experiment_config(path: Path | str) -> ExperimentConfig:
     data_root = Path(data_root_value)
     if not data_root.is_absolute():
         data_root = PROJECT_ROOT / data_root
+
+    output_root_value = output_table["root"]
+    if not isinstance(output_root_value, str):
+        raise ConfigurationError("[output].root must be a string path")
+    output_root = Path(output_root_value)
+    if not output_root.is_absolute():
+        output_root = PROJECT_ROOT / output_root
 
     return ExperimentConfig(
         run_kind=experiment_table["run_kind"],
@@ -190,9 +244,15 @@ def load_experiment_config(path: Path | str) -> ExperimentConfig:
         model=ModelConfig(name=model_table["name"]),
         train=TrainConfig(
             train_seed=training_table["train_seed"],
+            epochs=training_table["epochs"],
             batch_size=loader_table["batch_size"],
             num_workers=loader_table["num_workers"],
             pin_memory=loader_table["pin_memory"],
             device=runtime_table["device"],
         ),
+        optimization=OptimizationConfig(
+            name=optimization_table["name"],
+            learning_rate=optimization_table["learning_rate"],
+        ),
+        output=OutputConfig(root=output_root),
     )

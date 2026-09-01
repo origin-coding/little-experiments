@@ -2,7 +2,7 @@ from typing import Literal
 
 import pytest
 import torch
-from torch import Tensor, nn
+from torch import Tensor
 from torch.optim import SGD
 from torch.utils.data import Dataset
 
@@ -16,6 +16,11 @@ from label_noise_memorization.data import (
 )
 from label_noise_memorization.device import resolve_device
 from label_noise_memorization.model import SmallCNN, trainable_parameter_count
+from label_noise_memorization.train import (
+    evaluate_training,
+    evaluate_validation,
+    train_one_epoch,
+)
 
 
 class _SyntheticImageDataset(Dataset[tuple[Tensor, int]]):
@@ -80,7 +85,7 @@ def test_training_smoke(device_name: Literal["cpu", "xpu"]) -> None:
         ),
         TrainConfig(train_seed=11, batch_size=8),
     )
-    batch = next(iter(loaders.train))
+    batch = next(iter(loaders.train_evaluation))
     assert torch.equal(
         batch["original_label"],
         labels[batch["sample_index"]],
@@ -91,15 +96,22 @@ def test_training_smoke(device_name: Literal["cpu", "xpu"]) -> None:
     optimizer = SGD(model.parameters(), lr=0.01)
     before_step = next(model.parameters()).detach().clone()
 
-    logits = model(batch["image"].to(device))
-    loss = nn.functional.cross_entropy(
-        logits,
-        batch["training_label"].to(device),
+    train_one_epoch(model, loaders.train, optimizer, device)
+    training_metrics = evaluate_training(
+        model,
+        loaders.train_evaluation,
+        device,
     )
-    loss.backward()
-    optimizer.step()
+    validation_metrics = evaluate_validation(model, loaders.validation, device)
+    with torch.inference_mode():
+        logits = model(batch["image"].to(device))
 
     assert logits.shape == (8, 10)
     assert trainable_parameter_count(model) == 421_642
-    assert bool(torch.isfinite(loss).item())
+    assert torch.isfinite(torch.tensor(training_metrics.loss))
+    assert torch.isfinite(torch.tensor(training_metrics.clean_accuracy))
+    assert torch.isfinite(torch.tensor(training_metrics.corrupted_original_accuracy))
+    assert torch.isfinite(torch.tensor(training_metrics.corrupted_noisy_accuracy))
+    assert torch.isfinite(torch.tensor(validation_metrics.loss))
+    assert torch.isfinite(torch.tensor(validation_metrics.accuracy))
     assert not torch.equal(before_step, next(model.parameters()).detach())

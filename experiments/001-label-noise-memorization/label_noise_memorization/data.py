@@ -116,9 +116,10 @@ class TrainValidationDatasets:
 
 @dataclass(frozen=True, slots=True)
 class TrainValidationLoaders:
-    """Deterministic loaders for a training seed."""
+    """Loaders for optimization and fixed-state metric evaluation."""
 
     train: DataLoader[LabelledSample]
+    train_evaluation: DataLoader[LabelledSample]
     validation: DataLoader[LabelledSample]
 
 
@@ -311,6 +312,14 @@ def build_train_validation_loaders(
         pin_memory=config.pin_memory,
         drop_last=False,
     )
+    train_evaluation_loader = DataLoader(
+        datasets.train,
+        batch_size=config.batch_size,
+        shuffle=False,
+        num_workers=config.num_workers,
+        pin_memory=config.pin_memory,
+        drop_last=False,
+    )
     validation_loader = DataLoader(
         datasets.validation,
         batch_size=config.batch_size,
@@ -321,6 +330,7 @@ def build_train_validation_loaders(
     )
     return TrainValidationLoaders(
         train=train_loader,
+        train_evaluation=train_evaluation_loader,
         validation=validation_loader,
     )
 
