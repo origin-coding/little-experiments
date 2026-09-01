@@ -114,11 +114,22 @@ This allows model behavior on corrupted samples to be evaluated against both the
 
 ## Model
 
-The primary experiment uses one fixed small convolutional neural network.
+The primary experiment uses one fixed small convolutional neural network:
 
-The exact architecture will be documented once the baseline implementation is finalized.
+```text
+Input: 1 × 28 × 28
+Conv2d(1, 32, 3 × 3, padding=1) → ReLU → MaxPool2d(2)
+Conv2d(32, 64, 3 × 3, padding=1) → ReLU → MaxPool2d(2)
+Flatten
+Linear(64 × 7 × 7, 128) → ReLU
+Linear(128, 10)
+```
 
-The model is intentionally small enough to train quickly on local hardware while retaining enough capacity to learn Fashion-MNIST and potentially memorize corrupted labels.
+The model has 421,642 trainable parameters. This capacity is small enough for
+practical local CPU and Intel XPU development runs while being large enough to
+learn Fashion-MNIST and potentially memorize a meaningful fraction of corrupted
+labels during extended training. Batch normalization and dropout are omitted to
+keep the optimization dynamics and sources of randomness straightforward.
 
 Model architecture is not an experimental variable in the primary study.
 
