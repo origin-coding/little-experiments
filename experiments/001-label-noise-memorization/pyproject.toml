@@ -1,0 +1,30 @@
+[project]
+name = "001-label-noise-memorization"
+version = "0.1.0"
+description = "Study label-noise memorization dynamics on Fashion-MNIST"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "matplotlib>=3.11.1",
+    "numpy>=2.5.2",
+    "pandas>=3.0.5",
+    "torch>=2.13.0",
+    "torchvision>=0.28.0",
+    "triton-xpu>=3.7.2",
+]
+
+[tool.uv.sources]
+torch = { index = "pytorch-xpu" }
+torchvision = { index = "pytorch-xpu" }
+triton-xpu = { index = "pytorch-xpu" }
+
+[[tool.uv.index]]
+name = "pytorch-xpu"
+url = "https://download.pytorch.org/whl/xpu"
+explicit = true
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "ruff>=0.16.5",
+]
