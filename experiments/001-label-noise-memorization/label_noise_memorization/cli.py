@@ -16,6 +16,7 @@ from label_noise_memorization.config import (
 )
 from label_noise_memorization.data import download_fashion_mnist
 from label_noise_memorization.device import DevicePreference
+from label_noise_memorization.final_test import FinalTestMetrics, run_final_test
 from label_noise_memorization.formal import run_formal_batch
 from label_noise_memorization.metrics import EpochMetrics
 from label_noise_memorization.train import run_training, run_training_smoke
@@ -49,6 +50,10 @@ ConfigPath = Annotated[
 DeviceOverride = Annotated[
     DeviceOption | None,
     typer.Option(help="Override the configured runtime device."),
+]
+BatchPath = Annotated[
+    Path,
+    typer.Option("--batch", help="Completed formal batch directory."),
 ]
 
 
@@ -121,6 +126,22 @@ def formal_run(
     typer.echo(f"Formal batch written to {result.batch_directory}")
 
 
+@app.command("final-test")
+def final_test(
+    batch: BatchPath,
+    device: DeviceOverride = None,
+) -> None:
+    """Evaluate all validation-selected checkpoints on the official test set once."""
+
+    preference = "auto" if device is None else _DEVICE_PREFERENCES[device]
+    result = run_final_test(
+        batch,
+        device_preference=preference,
+        on_checkpoint_end=_show_final_test_checkpoint,
+    )
+    typer.echo(f"Final test artifacts written to {result.batch_directory}")
+
+
 def _show_epoch(metrics: EpochMetrics) -> None:
     typer.echo(_format_epoch(metrics))
 
@@ -147,6 +168,21 @@ def _show_formal_epoch(
         f"noise={config.data.noise_ratio:.1f} "
         f"seed={config.train.train_seed} "
         f"{_format_epoch(metrics)}"
+    )
+
+
+def _show_final_test_checkpoint(
+    run_index: int,
+    total_runs: int,
+    metrics: FinalTestMetrics,
+) -> None:
+    typer.echo(
+        f"[{run_index:02d}/{total_runs:02d}] "
+        f"noise={metrics.noise_ratio:.1f} "
+        f"seed={metrics.train_seed} "
+        f"checkpoint_epoch={metrics.checkpoint_epoch:03d} "
+        f"test_loss={metrics.test_loss:.4f} "
+        f"test_acc={metrics.test_accuracy:.4f}"
     )
 
 
