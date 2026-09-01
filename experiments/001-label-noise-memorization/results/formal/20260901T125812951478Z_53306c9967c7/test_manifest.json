@@ -1,0 +1,161 @@
+{
+  "artifacts": {
+    "metrics": "test_metrics.csv"
+  },
+  "batch_id": "20260901T125812951478Z_53306c9967c7",
+  "checkpoint_selection": "best_validation",
+  "dataset": {
+    "clean_labels": true,
+    "name": "FashionMNIST",
+    "root": "E:\\little-experiments-001\\experiments\\001-label-noise-memorization\\.data",
+    "sample_count": 10000,
+    "split": "official_test"
+  },
+  "environment": {
+    "device": "xpu",
+    "device_name": "Intel(R) Arc(TM) 140T GPU (32GB)",
+    "python": "3.14.7",
+    "torch": "2.13.0+xpu",
+    "torchvision": "0.28.0+xpu"
+  },
+  "evaluation_git": {
+    "commit": "b3735b1c1529f323c476a8b606721f6c72accbbb",
+    "dirty": false
+  },
+  "finished_at": "2026-09-01T14:26:52.959332+00:00",
+  "runs": [
+    {
+      "checkpoint_epoch": 10,
+      "noise_ratio": 0.0,
+      "run_directory": "20260901T125813177812Z_noise-0p0_seed-0",
+      "test_accuracy": 0.9192,
+      "test_loss": 0.25779040865898134,
+      "train_seed": 0
+    },
+    {
+      "checkpoint_epoch": 21,
+      "noise_ratio": 0.0,
+      "run_directory": "20260901T130349000418Z_noise-0p0_seed-1",
+      "test_accuracy": 0.9185,
+      "test_loss": 0.44529720916748045,
+      "train_seed": 1
+    },
+    {
+      "checkpoint_epoch": 14,
+      "noise_ratio": 0.0,
+      "run_directory": "20260901T130957319511Z_noise-0p0_seed-2",
+      "test_accuracy": 0.9165,
+      "test_loss": 0.27404544575214385,
+      "train_seed": 2
+    },
+    {
+      "checkpoint_epoch": 8,
+      "noise_ratio": 0.1,
+      "run_directory": "20260901T131529885132Z_noise-0p1_seed-0",
+      "test_accuracy": 0.9108,
+      "test_loss": 0.3337706383228302,
+      "train_seed": 0
+    },
+    {
+      "checkpoint_epoch": 9,
+      "noise_ratio": 0.1,
+      "run_directory": "20260901T132107206924Z_noise-0p1_seed-1",
+      "test_accuracy": 0.9138,
+      "test_loss": 0.3177572570800781,
+      "train_seed": 1
+    },
+    {
+      "checkpoint_epoch": 8,
+      "noise_ratio": 0.1,
+      "run_directory": "20260901T132642707728Z_noise-0p1_seed-2",
+      "test_accuracy": 0.9061,
+      "test_loss": 0.35234734716415406,
+      "train_seed": 2
+    },
+    {
+      "checkpoint_epoch": 8,
+      "noise_ratio": 0.2,
+      "run_directory": "20260901T133218911849Z_noise-0p2_seed-0",
+      "test_accuracy": 0.9075,
+      "test_loss": 0.44420843334197996,
+      "train_seed": 0
+    },
+    {
+      "checkpoint_epoch": 7,
+      "noise_ratio": 0.2,
+      "run_directory": "20260901T133753320649Z_noise-0p2_seed-1",
+      "test_accuracy": 0.9073,
+      "test_loss": 0.4558082794189453,
+      "train_seed": 1
+    },
+    {
+      "checkpoint_epoch": 7,
+      "noise_ratio": 0.2,
+      "run_directory": "20260901T134328158673Z_noise-0p2_seed-2",
+      "test_accuracy": 0.9064,
+      "test_loss": 0.4567054277420044,
+      "train_seed": 2
+    },
+    {
+      "checkpoint_epoch": 6,
+      "noise_ratio": 0.4,
+      "run_directory": "20260901T134905838186Z_noise-0p4_seed-0",
+      "test_accuracy": 0.895,
+      "test_loss": 0.7464193364143371,
+      "train_seed": 0
+    },
+    {
+      "checkpoint_epoch": 6,
+      "noise_ratio": 0.4,
+      "run_directory": "20260901T135445914945Z_noise-0p4_seed-1",
+      "test_accuracy": 0.8922,
+      "test_loss": 0.748568233203888,
+      "train_seed": 1
+    },
+    {
+      "checkpoint_epoch": 6,
+      "noise_ratio": 0.4,
+      "run_directory": "20260901T140027951896Z_noise-0p4_seed-2",
+      "test_accuracy": 0.8941,
+      "test_loss": 0.74770650806427,
+      "train_seed": 2
+    }
+  ],
+  "schema_version": 1,
+  "started_at": "2026-09-01T14:26:41.191445+00:00",
+  "status": "completed",
+  "summary": [
+    {
+      "noise_ratio": 0.0,
+      "test_accuracy_mean": 0.9180666666666667,
+      "test_accuracy_sample_std": 0.0014011899704655948,
+      "test_loss_mean": 0.32571102119286854,
+      "test_loss_sample_std": 0.10388310172231782
+    },
+    {
+      "noise_ratio": 0.1,
+      "test_accuracy_mean": 0.9102333333333333,
+      "test_accuracy_sample_std": 0.0038811510320178343,
+      "test_loss_mean": 0.3346250808556875,
+      "test_loss_sample_std": 0.017310867599216066
+    },
+    {
+      "noise_ratio": 0.2,
+      "test_accuracy_mean": 0.9070666666666667,
+      "test_accuracy_sample_std": 0.0005859465277082301,
+      "test_loss_mean": 0.45224071350097655,
+      "test_loss_sample_std": 0.006970607017530807
+    },
+    {
+      "noise_ratio": 0.4,
+      "test_accuracy_mean": 0.8937666666666667,
+      "test_accuracy_sample_std": 0.0014294521094927832,
+      "test_loss_mean": 0.7475646925608317,
+      "test_loss_sample_std": 0.0010814449041893488
+    }
+  ],
+  "training_git": {
+    "commit": "53306c9967c701911cbed0287d61f17283e0bd2f",
+    "dirty": false
+  }
+}
