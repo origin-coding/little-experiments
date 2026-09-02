@@ -7,6 +7,7 @@ from typing import Annotated
 
 import typer
 
+from label_noise_memorization.analysis import generate_formal_analysis
 from label_noise_memorization.config import (
     PROJECT_ROOT,
     ExperimentConfig,
@@ -140,6 +141,14 @@ def final_test(
         on_checkpoint_end=_show_final_test_checkpoint,
     )
     typer.echo(f"Final test artifacts written to {result.batch_directory}")
+
+
+@app.command()
+def analyze(batch: BatchPath) -> None:
+    """Aggregate the completed formal batch and generate final figures."""
+
+    result = generate_formal_analysis(batch)
+    typer.echo(f"Formal analysis written to {result.analysis_directory}")
 
 
 def _show_epoch(metrics: EpochMetrics) -> None:

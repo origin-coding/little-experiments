@@ -1,120 +1,136 @@
 # 001 — Label Noise Memorization
 
-A small-scale study of how neural networks transition from learning generalizable patterns to memorizing incorrect labels.
+English | [简体中文](README.zh-CN.md)
 
-## Background
+Full report: [English](REPORT.md) | [简体中文](REPORT.zh-CN.md)
 
-Deep neural networks have enough capacity to fit training datasets even when some training labels are incorrect.
+This small, reproducible research experiment observes how a convolutional neural network transitions from learning generalizable patterns to memorizing deliberately incorrect labels.
 
-An interesting part of this behavior is that memorization does not necessarily happen immediately.
-
-During early training, a network may preferentially learn patterns that are shared across many samples and generalize to unseen data. As training continues, it may increasingly fit individual incorrectly labeled examples.
-
-This can produce a training process resembling:
+The experiment uses Fashion-MNIST and one fixed small CNN. The only primary variable is the amount of symmetric noise in the training labels. The goal is not to maximize benchmark accuracy or compare noise-robust methods, but to record the following training process:
 
 ```text
 Pattern Learning
-      ↓
-Improving Generalization
       ↓
 Generalization Peak
       ↓
 Noisy-label Memorization
 ```
 
-Training accuracy may continue to improve even after validation performance has stopped improving or begun to decline.
+## Main findings
 
-This experiment attempts to observe and characterize that transition in a small, reproducible setting.
+- Under label noise, the model first learns visual patterns that generalize to the clean validation and test sets. It increasingly fits the artificial labels only later in training.
+- Higher noise moves the validation peak earlier. The mean best epochs for 0%, 10%, 20%, and 40% noise are 15.0, 8.3, 7.3, and 6.0, respectively.
+- As training continues, noisy-label accuracy rises while original-label accuracy on corrupted samples and clean validation accuracy fall. The training objective continues to improve, but it becomes progressively less aligned with generalization.
+- Validation-selected checkpoints degrade moderately with noise, whereas final-epoch validation performance degrades sharply. At 40% noise, the selected checkpoint still reaches 89.38% official-test accuracy, while final-epoch validation accuracy falls to 62.96%.
+- More noise does not mean that every corrupted sample is memorized more completely within the fixed 30-epoch schedule. The 40% condition contains more incorrect targets and ends with lower per-corrupted-sample noisy-label accuracy than the lower-noise conditions, yet suffers greater overall generalization damage.
 
-## Research Question
+These findings describe Fashion-MNIST, the fixed CNN, symmetric label noise, and the 30-epoch schedule used here. They should not be treated as universal claims about every dataset or neural network.
 
-The primary question is:
+## Key figures
+
+Lines or points show the mean across three training seeds. Bands or error bars show one sample standard deviation.
+
+### Overall training dynamics
+
+![Training dynamics under different label-noise ratios](results/formal/20260901T125812951478Z_53306c9967c7/analysis/figures/training_dynamics.png)
+
+All conditions learn clean samples quickly. On corrupted samples, early predictions still favor the original class. Later, noisy-label accuracy rises while original-label and validation accuracy fall.
+
+### Memorization transition
+
+![Pattern learning, generalization peak, and noisy-label memorization](results/formal/20260901T125812951478Z_53306c9967c7/analysis/figures/memorization_transition.png)
+
+The noisy conditions exhibit a continuous pattern-learning → generalization-peak → memorization process. Noisy-label accuracy overtakes original-label accuracy around epochs 18–20 on average, well after the validation-selected checkpoints.
+
+### Generalization and checkpoint timing
+
+![Generalization performance and best-checkpoint timing](results/formal/20260901T125812951478Z_53306c9967c7/analysis/figures/generalization_summary.png)
+
+Best validation and selected-checkpoint test accuracy decline gradually with noise, while final-epoch validation accuracy declines much more sharply. Higher noise also moves the selected checkpoint earlier.
+
+## Research question
+
+The primary research question is:
 
 > How does increasing synthetic label noise affect the transition from learning generalizable patterns to memorizing incorrect labels?
 
-More specifically:
+The experiment asks:
 
 1. How quickly does the model learn cleanly labeled training samples?
-2. When does the model begin fitting corrupted labels?
-3. How does validation performance change as memorization increases?
-4. How does label-noise ratio affect these dynamics?
+2. When does the model begin fitting corrupted training labels?
+3. How does clean validation performance change as memorization increases?
+4. How does the noise ratio affect the timing of the generalization peak and late-training performance?
 5. Does the best-generalizing checkpoint occur before substantial noisy-label memorization?
 
-## Scope
+## Experimental design
 
-The primary experiment intentionally keeps most variables fixed.
+| Item | Setting |
+| --- | --- |
+| Dataset | Fashion-MNIST |
+| Official training-set split | 50,000 training / 10,000 validation |
+| Official test set | 10,000 clean samples, reserved for final evaluation |
+| Label noise | 0%, 10%, 20%, and 40% symmetric noise |
+| Model | Fixed two-convolution `SmallCNN`, 421,642 trainable parameters |
+| Optimizer | Adam |
+| Learning rate | 0.001 |
+| Batch size | 128 |
+| Formal schedule | 30 epochs |
+| Data seed | `data_seed = 2025` |
+| Training seeds | `train_seed ∈ {0, 1, 2}` |
+| Formal runs | 4 noise conditions × 3 training seeds = 12 runs |
+| Checkpoint selection | Epoch with the highest validation accuracy in each run |
+| Formal-run device | Intel XPU |
+| Supported devices | Intel XPU with CPU fallback |
 
-The main independent variable is:
+Except for label-noise ratio and the repeated training seeds, the split, preprocessing, architecture, optimizer, learning rate, batch size, schedule, and evaluation procedure remain fixed.
 
-```text
-synthetic label-noise ratio
-```
+### Dataset split and test isolation
 
-Required conditions:
-
-| Condition | Noise ratio |
-| --- | ---: |
-| Clean baseline | 0% |
-| Low noise | 10% |
-| Medium noise | 20% |
-| High noise | 40% |
-
-Each primary condition will be repeated with three training seeds.
-
-The study is intended to observe a training phenomenon rather than compare algorithms for handling noisy labels.
-
-## Dataset
-
-The experiment uses Fashion-MNIST.
-
-Fashion-MNIST contains grayscale 28×28 images from ten clothing categories.
-
-The official training set contains 60,000 samples and the official test set contains 10,000 samples.
-
-The planned split is:
+The official 60,000-sample Fashion-MNIST training set is deterministically divided using `data_seed`:
 
 ```text
-Official training set
-60,000
-├── Training
-│   50,000
-└── Validation
-    10,000
+Official Fashion-MNIST training set: 60,000
+├── Training:                       50,000
+└── Validation:                     10,000
 
-Official test set
-10,000
+Official Fashion-MNIST test set:    10,000
 ```
 
-The split is deterministic.
+Label noise is applied only to the 50,000-sample training subset. Validation and test labels always remain clean.
 
-Synthetic label noise is applied only to the training subset.
+Formal training and checkpoint selection use only the training and validation subsets. The official test set is opened by a separate, one-time `final-test` command only after the configuration, formal batch, and checkpoint-selection rule have been frozen. Test results were not used to alter the model, learning rate, training duration, or selected epoch.
 
-Validation and test sets remain clean.
+### Symmetric label noise
 
-## Synthetic Label Noise
+For noise ratio \(r\), the pipeline:
 
-The experiment uses symmetric synthetic label noise.
+1. deterministically selects the corresponding fraction of training samples;
+2. assigns each selected sample a training label different from its original class;
+3. keeps the corruption fixed throughout training; and
+4. preserves the original label, training label, and corruption flag.
 
-For a noise ratio \(r\):
-
-1. select the corresponding fraction of training samples;
-2. replace each selected label with another randomly selected class;
-3. ensure the corrupted label differs from the original label;
-4. keep the corruption fixed throughout training.
-
-For each training sample, the experiment retains:
+Every training sample therefore carries:
 
 ```text
-original label
-training label
-is noisy
+original_label   Original clean label
+training_label   Label used by the loss function
+is_corrupted     Whether the label was replaced
 ```
 
-This allows model behavior on corrupted samples to be evaluated against both the true and corrupted labels.
+Forty-percent symmetric noise is not close to a fully random dataset: 60% of the training labels remain correct, and the probability of assigning any particular wrong class is \(0.4 / 9 \approx 4.44\%\).
 
-## Model
+### Random seeds
 
-The primary experiment uses one fixed small convolutional neural network:
+Dataset and training randomness are explicitly separated:
+
+- `data_seed` controls the train/validation split, corrupted-sample selection, and replacement-label assignment;
+- `train_seed` controls model initialization, training order, and stochastic training behavior.
+
+Changing `train_seed` therefore estimates run-to-run variation without changing the split or corrupted labels.
+
+### Fixed model
+
+The primary experiment uses one architecture:
 
 ```text
 Input: 1 × 28 × 28
@@ -125,303 +141,329 @@ Linear(64 × 7 × 7, 128) → ReLU
 Linear(128, 10)
 ```
 
-The model has 421,642 trainable parameters. This capacity is small enough for
-practical local CPU and Intel XPU development runs while being large enough to
-learn Fashion-MNIST and potentially memorize a meaningful fraction of corrupted
-labels during extended training. Batch normalization and dropout are omitted to
-keep the optimization dynamics and sources of randomness straightforward.
+The model has 421,642 trainable parameters. It is large enough to learn Fashion-MNIST and memorize a meaningful fraction of corrupted labels, while remaining practical for local CPU and Intel XPU runs. Batch normalization and dropout are omitted to keep the optimization dynamics and sources of randomness straightforward.
 
-Model architecture is not an experimental variable in the primary study.
+Architecture comparison is outside the primary experiment. ResNets, MLPs, Vision Transformers, pretrained models, and architecture search are intentionally excluded.
 
-## Experimental Variables
+### Metrics
 
-### Independent variable
+Every epoch records:
 
-```text
-label noise ratio
-```
+- training loss;
+- clean-sample training accuracy;
+- original-label accuracy on corrupted samples;
+- noisy-label accuracy on corrupted samples;
+- clean validation loss; and
+- clean validation accuracy.
 
-Values:
+The two corrupted-sample metrics have different meanings:
 
-```text
-0.0
-0.1
-0.2
-0.4
-```
+- **Original-label accuracy** measures whether the model still follows the image's underlying class.
+- **Noisy-label accuracy** measures whether the model reproduces the deliberately incorrect training target.
 
-### Repetition variable
+The 0% condition contains no corrupted samples, so both corrupted-sample metrics are recorded as `NaN`, meaning “not applicable,” rather than a failed calculation.
 
-Three training seeds are used for each formal condition.
+## Formal results
 
-### Controlled variables
+The results below come from formal batch [`20260901T125812951478Z_53306c9967c7`](results/formal/20260901T125812951478Z_53306c9967c7). Each condition contains three training seeds. Uncertainty is one sample standard deviation (`ddof=1`), not a confidence interval.
 
-The following are kept fixed across the primary comparison:
+| Training-label noise | Best validation accuracy | Official-test accuracy | Epoch-30 validation accuracy | Best epoch |
+| ---: | ---: | ---: | ---: | ---: |
+| 0% | 92.55% ± 0.17% | 91.81% ± 0.14% | 91.87% ± 0.17% | 15.0 ± 5.6 |
+| 10% | 91.56% ± 0.22% | 91.02% ± 0.39% | 85.22% ± 0.55% | 8.3 ± 0.6 |
+| 20% | 91.18% ± 0.14% | 90.71% ± 0.06% | 78.04% ± 1.02% | 7.3 ± 0.6 |
+| 40% | 90.05% ± 0.47% | 89.38% ± 0.14% | 62.96% ± 0.85% | 6.0 ± 0.0 |
 
-- dataset split;
-- preprocessing;
-- model architecture;
-- model capacity;
-- optimizer;
-- learning rate;
-- batch size;
-- number of training epochs;
-- evaluation procedure.
+At epoch 30, mean noisy-label accuracy on corrupted samples is 87.47%, 81.14%, and 73.80% for the 10%, 20%, and 40% conditions. The corresponding original-label accuracies have fallen to 11.12%, 15.48%, and 18.39%. The model has therefore shifted strongly toward fitting the incorrect training targets.
 
-## Metrics
+The selected checkpoints show the same directional trend on validation and official-test data. Test evaluation did not change checkpoint selection; it only measured final generalization after the experiment was frozen.
 
-Metrics are recorded per epoch.
+## Requirements
 
-### Training loss
+- Python 3.14;
+- [uv](https://docs.astral.sh/uv/);
+- XPU-enabled PyTorch and torchvision;
+- Intel XPU preferred, with CPU fallback; and
+- no NVIDIA CUDA requirement.
 
-Measures optimization progress against the labels actually presented during training.
-
-### Clean training accuracy
-
-Accuracy calculated over training samples whose labels were not corrupted.
-
-This shows how quickly the network learns ordinary samples.
-
-### Corrupted-sample original-label accuracy
-
-For corrupted samples, predictions are compared with their original clean labels.
-
-This measures how strongly the network continues to follow the underlying class despite being trained on an incorrect target.
-
-### Noisy-label memorization accuracy
-
-For corrupted samples, predictions are compared with their corrupted training labels.
-
-Increasing accuracy on this metric indicates that the model is learning to reproduce the deliberately incorrect labels.
-
-The relationship between these two corrupted-sample metrics is a central part of the experiment.
-
-### Validation loss and accuracy
-
-The clean validation set is used to observe generalization throughout training.
-
-### Test performance
-
-The clean official test set is reserved for final evaluation after experimental decisions have been made.
-
-## Expected Training Dynamics
-
-A possible outcome is:
+The recorded formal environment is:
 
 ```text
-Early training
-
-clean accuracy       ↑ rapidly
-validation accuracy  ↑
-noisy memorization   low
-
-
-Later training
-
-clean accuracy       high
-validation accuracy  peaks
-noisy memorization   ↑
-
-
-Late training
-
-training fit         continues improving
-noisy memorization   high
-validation accuracy  stable or decreasing
+Python       3.14.7
+PyTorch      2.13.0+xpu
+torchvision  0.28.0+xpu
+Device       Intel(R) Arc(TM) 140T GPU (32GB)
 ```
 
-This is an expected phenomenon, not a required result.
+`pyproject.toml` declares dependencies, `uv.lock` locks them, and `.python-version` selects Python 3.14.
 
-The analysis will be based on observed data rather than forcing results to fit this pattern.
+## Command reference
 
-## Experimental Procedure
+Run commands from the experiment directory:
 
-### 1. Baseline
+```powershell
+cd experiments/001-label-noise-memorization
+```
 
-Train the fixed CNN using clean Fashion-MNIST training data.
+### 1. Sync locked dependencies
 
-Verify that:
+```powershell
+uv sync --frozen
+```
 
-- the data pipeline works;
-- the model learns the task;
-- metrics are correctly recorded;
-- CPU execution works;
-- Intel XPU execution works when available.
+`--frozen` prevents uv from changing the lock file during reproduction. After intentionally changing dependencies in `pyproject.toml`, regenerate and synchronize the lock:
 
-### 2. Noise generation
+```powershell
+uv lock
+uv sync
+```
 
-Implement deterministic symmetric label corruption.
+### 2. Inspect the CLI
 
-Verify through tests that:
+```powershell
+uv run python main.py --help
+uv run python main.py train --help
+uv run python main.py formal --help
+uv run python main.py final-test --help
+uv run python main.py analyze --help
+```
 
-- the requested fraction of labels is corrupted;
-- corrupted labels differ from original labels;
-- original labels are preserved;
-- the same data seed reproduces the same corruption.
-
-### 3. Development runs
-
-Use short runs and a single seed to determine a reasonable fixed training duration.
-
-Development runs are not included in final results.
-
-### 4. Freeze the primary configuration
-
-Before formal runs:
-
-- finalize the model;
-- finalize optimizer and learning rate;
-- finalize batch size;
-- finalize training duration;
-- run tests;
-- run a training smoke test;
-- commit the implementation.
-
-All comparable formal runs should originate from the same code revision.
-
-### 5. Formal runs
-
-Run:
+Commands that perform computation accept:
 
 ```text
-4 noise conditions
-×
-3 training seeds
-=
-12 runs
+--device auto   Use XPU when available, otherwise CPU; this is the default
+--device xpu    Require Intel XPU and fail if it is unavailable
+--device cpu    Require CPU
 ```
 
-Record per-epoch metrics and run metadata.
+### 3. Download the untouched dataset
 
-### 6. Aggregate results
+```powershell
+uv run python main.py prepare-data --config configs/development.toml
+```
 
-Aggregate results across seeds.
+This downloads the unmodified official Fashion-MNIST training and test files to `.data/`. It does not split data, generate noise, or train a model. `.data/` is ignored by Git. Training configurations default to `download = false`, so run this command first.
 
-Report both individual runs and summary statistics where useful.
+### 4. Run real-data smoke tests
 
-### 7. Generate figures
+```powershell
+uv run python main.py smoke --config configs/development.toml --device auto
+uv run python main.py smoke --config configs/development.toml --device cpu
+uv run python main.py smoke --config configs/development.toml --device xpu
+```
 
-Planned figures include at least:
+Each command performs one real-batch forward pass, loss calculation, backward pass, and optimizer step. `smoke` saves no results and does not read the official test set. The explicit XPU command requires available Intel XPU hardware.
 
-1. clean training accuracy over epochs;
-2. noisy-label memorization accuracy over epochs;
-3. validation accuracy over epochs;
-4. comparison of training dynamics across noise ratios.
+### 5. Run a development experiment
 
-Additional figures should only be added when they help answer the research question.
+```powershell
+uv run python main.py train --config configs/development.toml --device auto
+```
 
-### 8. Final test evaluation
+The default development configuration uses 5 epochs, one training seed, and 0% noise. It writes to `results/debug/`. Development configuration may be changed for short exploratory runs, but development results must not be mixed with formal results.
 
-After the experimental configuration and analysis procedure are fixed, evaluate the selected final checkpoints on the official clean test set.
-
-The test set must not influence training or model-selection decisions.
-
-## Reproducibility
-
-Each formal run should record metadata such as:
+One run produces:
 
 ```text
-run id
-Git commit
-timestamp
-Python version
-PyTorch version
-device
-noise ratio
-data seed
-training seed
-epochs
-batch size
-optimizer
-learning rate
-model configuration
+results/debug/<run-id>/
+├── metrics.csv      Per-epoch training and validation metrics
+├── manifest.json    Configuration, environment, Git state, and best epoch
+├── best.pt          Highest-validation-accuracy checkpoint
+└── final.pt         Final-epoch checkpoint
 ```
 
-Formal result files should be small enough to commit to Git.
+`results/debug/` and `*.pt` are ignored by Git.
 
-Generated figures should be reproducible from committed metric files without repeating model training.
+### 6. Run the formal 4 × 3 batch
 
-## Hardware
+Before starting, ensure that the dataset is available; tests, static checks, and a real-data smoke test pass; the implementation and configuration are committed; and the Git worktree is completely clean.
 
-Primary local hardware may use Intel XPU through PyTorch when available.
+```powershell
+uv run python main.py formal --config configs/formal.toml --device auto
+```
 
-CPU execution remains the fallback.
+To require Intel XPU:
 
-The experiment must not require CUDA or an NVIDIA GPU.
+```powershell
+uv run python main.py formal --config configs/formal.toml --device xpu
+```
 
-Because Fashion-MNIST and the selected CNN are small, the primary study is intended to remain practical on local hardware.
-
-## Technology Stack
-
-- Python
-- uv
-- PyTorch
-- torchvision
-- NumPy
-- Pandas
-- Matplotlib
-- pytest
-- Ruff
-
-The project deliberately avoids higher-level training and experiment-management frameworks.
-
-## Optional Extension: Model Capacity
-
-After the primary experiment is complete, an optional extension may investigate whether model capacity affects memorization behavior.
-
-The extension should keep the same general CNN architecture and vary only capacity, for example:
+`formal` refuses to start from a dirty worktree. It sequentially runs 0%, 10%, 20%, and 40% noise with training seeds 0, 1, and 2, and associates all 12 runs with one Git commit.
 
 ```text
-Small
-Medium
-Large
+results/formal/<batch-id>/
+├── batch_manifest.json
+├── <run-id>/
+│   ├── metrics.csv
+│   ├── manifest.json
+│   ├── best.pt
+│   └── final.pt
+└── ... 12 run directories in total
 ```
 
-A representative fixed noise level such as 20% should be used.
+Per-run CSV and JSON files are small research artifacts that should be retained. Checkpoints are required for the later one-time test step, but are ignored by Git and should not be committed.
 
-Possible questions include:
+### 7. Evaluate the official test set once
 
-- Does greater capacity cause noisy labels to be memorized earlier?
-- Does capacity change the maximum degree of memorization?
-- Does capacity change the gap between the generalization peak and later memorization?
+Only perform this step after freezing the formal configuration, runs, checkpoint-selection rule, and evaluator.
 
-This extension is optional and is not required for Experiment 001 to be considered complete.
+```powershell
+uv run python main.py final-test --batch results/formal/<batch-id> --device auto
+```
 
-## Non-goals
+For example, for a newly created batch:
 
-This experiment does not attempt to:
+```powershell
+uv run python main.py final-test --batch results/formal/20260902T010203000000Z_abcdef123456 --device xpu
+```
 
-- introduce a novel training algorithm;
-- solve learning with noisy labels;
-- benchmark robust loss functions;
-- compare multiple model architectures;
-- benchmark multiple datasets;
-- use realistic human annotation noise;
-- perform large hyperparameter sweeps;
-- maximize Fashion-MNIST accuracy;
-- build a reusable training framework.
+The command requires a completed 12-run batch, every validation-selected `best.pt`, committed formal CSV/manifests and evaluator code, a clean worktree, and no existing `test_metrics.csv` or `test_manifest.json` in that batch.
 
-Follow-up questions should generally become separate experiments.
+It evaluates each of the 12 selected checkpoints once and creates:
 
-## Results
+```text
+results/formal/<batch-id>/
+├── test_metrics.csv
+└── test_manifest.json
+```
 
-_To be completed after formal runs._
+`final-test` prevents repeated evaluation of the same batch. The repository's formal batch has already been tested, so do not run this command again against `20260901T125812951478Z_53306c9967c7`.
 
-## Discussion
+Because `*.pt` is not committed, a fresh clone can inspect the committed historical test metrics but cannot reevaluate the historical checkpoints. Full reproduction of test evaluation requires retraining a new formal batch first.
 
-_To be completed after analysis._
+### 8. Regenerate summaries and figures
+
+```powershell
+uv run python main.py analyze --batch results/formal/20260901T125812951478Z_53306c9967c7
+```
+
+This command reads only formal CSV and JSON artifacts. It does not access Fashion-MNIST, model checkpoints, or XPU. It validates the 4 × 3 matrix, all 30 epochs, best-validation epochs, and the final-test checkpoint mapping, then writes:
+
+```text
+results/formal/20260901T125812951478Z_53306c9967c7/analysis/
+├── analysis_manifest.json
+├── epoch_summary.csv
+├── run_summary.csv
+├── condition_summary.csv
+└── figures/
+    ├── training_dynamics.png
+    ├── memorization_transition.png
+    └── generalization_summary.png
+```
+
+This is the shortest path for reproducing the final tables and figures without retraining.
+
+### 9. Run tests
+
+```powershell
+uv run pytest
+```
+
+The tests protect research-critical behavior: strict TOML configuration, the locked formal matrix, deterministic splitting and corruption, replacement labels that differ from originals, label provenance, metric calculations, fixed model capacity, CPU smoke execution, optional XPU smoke execution, run serialization, formal orchestration, and final-test isolation.
+
+Tests do not run full formal training, and CI does not require XPU.
+
+### 10. Run quality checks
+
+```powershell
+uv run ruff check .
+uv run ruff format --check .
+uv run ty check
+```
+
+To apply Ruff formatting:
+
+```powershell
+uv run ruff format .
+```
+
+## Two levels of reproduction
+
+### Reproduce figures and conclusions
+
+```powershell
+uv sync --frozen
+uv run pytest
+uv run python main.py analyze --batch results/formal/20260901T125812951478Z_53306c9967c7
+```
+
+This path uses committed per-epoch and final-test metrics. It requires no dataset, checkpoint, or GPU.
+
+### Reproduce the full experiment from scratch
+
+1. Run `uv sync --frozen`.
+2. Use `prepare-data` to download Fashion-MNIST.
+3. Run tests and CPU/XPU real-data smoke tests.
+4. Run `formal` from clean, committed code.
+5. Retain and commit the small formal CSV and manifest artifacts while keeping checkpoints local.
+6. From a clean worktree, run `final-test` once on the new batch.
+7. Run `analyze` to produce aggregate tables and figures.
+
+Different hardware and low-level kernels may produce small numerical differences. The reproduction target is the same split and corruption, similar metrics, and the same overall pattern-learning → generalization-peak → memorization dynamics, not bitwise-identical CPU and XPU output.
+
+## Formal artifacts and provenance
+
+Formal batch: [`results/formal/20260901T125812951478Z_53306c9967c7`](results/formal/20260901T125812951478Z_53306c9967c7)
+
+- Training Git commit: `53306c9967c701911cbed0287d61f17283e0bd2f`
+- Evaluation Git commit: `b3735b1c1529f323c476a8b606721f6c72accbbb`
+- Formal runs: 12
+- Epochs per run: 30
+- Training seeds per condition: 3
+- Official-test samples per checkpoint: 10,000
+- Aggregation: arithmetic mean and sample standard deviation (`ddof=1`)
+
+Primary machine-readable artifacts:
+
+- [`batch_manifest.json`](results/formal/20260901T125812951478Z_53306c9967c7/batch_manifest.json): formal matrix, Git revision, configuration, and completion status;
+- [`test_metrics.csv`](results/formal/20260901T125812951478Z_53306c9967c7/test_metrics.csv): official-test results for the 12 selected checkpoints;
+- [`test_manifest.json`](results/formal/20260901T125812951478Z_53306c9967c7/test_manifest.json): test dataset, environment, and training/evaluation revisions;
+- [`epoch_summary.csv`](results/formal/20260901T125812951478Z_53306c9967c7/analysis/epoch_summary.csv): dynamics aggregated by noise ratio and epoch;
+- [`run_summary.csv`](results/formal/20260901T125812951478Z_53306c9967c7/analysis/run_summary.csv): summary of all 12 formal runs;
+- [`condition_summary.csv`](results/formal/20260901T125812951478Z_53306c9967c7/analysis/condition_summary.csv): four-condition summary; and
+- [`analysis_manifest.json`](results/formal/20260901T125812951478Z_53306c9967c7/analysis/analysis_manifest.json): analysis inputs, aggregation policy, source revisions, and figure inventory.
+
+## Project structure
+
+```text
+001-label-noise-memorization/
+├── configs/
+│   ├── development.toml       Development-run configuration
+│   └── formal.toml            Locked 4 × 3 formal matrix
+├── label_noise_memorization/
+│   ├── analysis.py            Formal validation, aggregation, and plotting
+│   ├── cli.py                 Typer command-line interface
+│   ├── config.py              Typed TOML loading and strict validation
+│   ├── data.py                Splitting, label noise, and DataLoaders
+│   ├── device.py              CPU/XPU device selection
+│   ├── final_test.py          Isolated one-time official-test evaluation
+│   ├── formal.py              Twelve-run formal orchestration
+│   ├── metrics.py             Training and validation metrics
+│   ├── model.py               Fixed SmallCNN
+│   └── train.py               Training loop, checkpoints, and run artifacts
+├── results/formal/            Formal CSV, manifests, summaries, and figures
+├── tests/                     Research-critical unit and smoke tests
+├── main.py                    CLI entry point
+├── pyproject.toml             Project and dependency declaration
+└── uv.lock                    Locked dependencies
+```
+
+Runtime data under `.data/`, development results, caches, and model checkpoints are not committed.
 
 ## Limitations
 
-_To be completed after analysis._
-
-Expected limitations include the use of:
-
-- one dataset;
-- one primary model family;
-- synthetic symmetric noise;
-- relatively small-scale training.
+- Fashion-MNIST is the only dataset, so the same dynamics are not established elsewhere.
+- The experiment uses one fixed small CNN and does not compare architectures or capacities.
+- Synthetic symmetric noise does not represent class-dependent or instance-dependent real annotation errors.
+- Three seeds per condition are enough for descriptive variation, not strong statistical inference.
+- The schedule is fixed at 30 epochs; longer training could further change memorization.
+- No robust losses, label correction, or sample-selection algorithms are compared.
+- Small differences between the 10% and 20% conditions should not be interpreted as generally statistically significant.
 
 ## Conclusion
 
-_To be completed after the experiment._
+This experiment observes the expected pattern-learning → generalization-peak → noisy-label-memorization process. Increasing symmetric label noise moves the validation peak earlier and amplifies the loss of generalization during continued training. The model still learns useful shared structure from substantially corrupted data, but later training increasingly fits the artificial targets.
+
+Higher noise does not make the model memorize every corrupted sample more completely within the fixed schedule, yet it causes greater aggregate generalization damage. Validation-selected early checkpoints substantially outperform late-training states, showing that a falling training loss does not imply continuing improvements in generalization.
+
+The primary research question is answered within the declared scope. Model capacity, other datasets, and more realistic noise processes are possible follow-up experiments rather than requirements for completing Experiment 001.

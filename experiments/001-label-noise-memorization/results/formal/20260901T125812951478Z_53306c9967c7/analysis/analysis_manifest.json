@@ -1,0 +1,40 @@
+{
+  "aggregation": {
+    "center": "arithmetic_mean",
+    "checkpoint_selection": "best_validation_accuracy",
+    "standard_deviation_ddof": 1,
+    "uncertainty": "sample_standard_deviation"
+  },
+  "batch_id": "20260901T125812951478Z_53306c9967c7",
+  "figures": {
+    "generalization_summary": "figures\\generalization_summary.png",
+    "memorization_transition": "figures\\memorization_transition.png",
+    "training_dynamics": "figures\\training_dynamics.png"
+  },
+  "inputs": {
+    "epochs_per_run": 30,
+    "formal_runs": 12,
+    "test_samples_per_run": 10000,
+    "training_seeds_per_condition": 3
+  },
+  "schema_version": 1,
+  "source_evaluation_git": {
+    "commit": "b3735b1c1529f323c476a8b606721f6c72accbbb",
+    "dirty": false
+  },
+  "source_training_git": {
+    "commit": "53306c9967c701911cbed0287d61f17283e0bd2f",
+    "dirty": false
+  },
+  "tables": {
+    "condition_summary": "condition_summary.csv",
+    "epoch_summary": "epoch_summary.csv",
+    "run_summary": "run_summary.csv"
+  },
+  "visual_policy": {
+    "accuracy_scale": "0 to 100 percent",
+    "font_family": "sans-serif with Unicode-capable fallbacks",
+    "language": "English",
+    "palette": "muted explicit colors with redundant line and marker styles"
+  }
+}
