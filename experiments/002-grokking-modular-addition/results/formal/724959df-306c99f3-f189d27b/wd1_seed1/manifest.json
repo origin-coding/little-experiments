@@ -1,0 +1,106 @@
+{
+  "format_version": 1,
+  "run_id": "wd1_seed1",
+  "status": "completed",
+  "weight_decay": 1.0,
+  "train_seed": 1,
+  "config": {
+    "experiment": {
+      "kind": "formal",
+      "output_root": "results/formal",
+      "checkpoint_root": "checkpoints/formal"
+    },
+    "data": {
+      "root": "data",
+      "modulus": 97,
+      "data_seed": 2025,
+      "train_file": "train.csv",
+      "validation_file": "validation.csv",
+      "test_file": "test.csv",
+      "manifest_file": "manifest.json"
+    },
+    "model": {
+      "d_model": 128,
+      "n_heads": 4,
+      "d_mlp": 512,
+      "n_layers": 1,
+      "dropout": 0.0,
+      "max_seq_len": 3
+    },
+    "optimization": {
+      "optimizer": "adamw",
+      "learning_rate": 0.001,
+      "betas": [
+        0.9,
+        0.98
+      ],
+      "eps": 1e-08
+    },
+    "training": {
+      "train_seeds": [
+        0,
+        1,
+        2
+      ],
+      "weight_decays": [
+        0.0,
+        1.0
+      ],
+      "max_steps": 25000,
+      "eval_every": 100,
+      "memorize_threshold": 0.999,
+      "grok_threshold": 0.99,
+      "grok_consecutive_evals": 2,
+      "early_stop_threshold": 0.999,
+      "early_stop_patience": 5
+    },
+    "runtime": {
+      "device": "auto"
+    }
+  },
+  "fingerprint": {
+    "config": "f189d27b603b120de180c3f2e30d07ae492a54dcd7cf01d15cfbc1298c4ccf75",
+    "weight_decay": 1.0,
+    "train_seed": 1,
+    "device": "xpu",
+    "data_digest": "8a1270e3571d2255679cc24d8655bd432545f490efcd7880287d4ce4600b4d91",
+    "git_revision": "724959df27d03df182fa8566bce96157c695acaa",
+    "code_digest": "306c99f3385834d6ee1c079d1f0c8ab508a131fc600ef2258a4b60f333edb702"
+  },
+  "device": "xpu",
+  "environment": {
+    "python": "3.14.11",
+    "torch": "2.16.0+xpu",
+    "platform": "win32",
+    "device_type": "xpu",
+    "device_name": "Intel(R) Arc(TM) Pro 140T GPU (32GB)",
+    "device_count": 1
+  },
+  "started_at": "2026-12-25T16:10:52+00:00",
+  "updated_at": "2026-12-25T16:11:23+00:00",
+  "steps_completed": 2200,
+  "step_budget": 25000,
+  "number_of_parameters": 223360,
+  "events": {
+    "memorize_step": 100,
+    "grok_step": 1600,
+    "grok_consecutive_evals": 7,
+    "early_stop_streak": 5
+  },
+  "delay_steps": 1500,
+  "final_metrics": {
+    "step": 2200,
+    "train_loss": 5.74494079046417e-05,
+    "train_accuracy": 1.0,
+    "validation_loss": 0.00025227401056326926,
+    "validation_accuracy": 1.0,
+    "weight_norm": 30.66963857952723
+  },
+  "artifacts": {
+    "metrics": "metrics.csv",
+    "checkpoint_dir": "checkpoints/formal/724959df-306c99f3-f189d27b/wd1_seed1",
+    "latest_checkpoint": "checkpoints/formal/724959df-306c99f3-f189d27b/wd1_seed1/latest.pt",
+    "memorize_checkpoint": "checkpoints/formal/724959df-306c99f3-f189d27b/wd1_seed1/memorize.pt",
+    "final_checkpoint": "checkpoints/formal/724959df-306c99f3-f189d27b/wd1_seed1/final.pt"
+  }
+}

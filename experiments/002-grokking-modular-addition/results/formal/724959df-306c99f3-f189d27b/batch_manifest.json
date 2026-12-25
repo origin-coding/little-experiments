@@ -1,0 +1,231 @@
+{
+  "format_version": 1,
+  "batch_id": "724959df-306c99f3-f189d27b",
+  "kind": "formal",
+  "status": "completed",
+  "config": {
+    "experiment": {
+      "kind": "formal",
+      "output_root": "results/formal",
+      "checkpoint_root": "checkpoints/formal"
+    },
+    "data": {
+      "root": "data",
+      "modulus": 97,
+      "data_seed": 2025,
+      "train_file": "train.csv",
+      "validation_file": "validation.csv",
+      "test_file": "test.csv",
+      "manifest_file": "manifest.json"
+    },
+    "model": {
+      "d_model": 128,
+      "n_heads": 4,
+      "d_mlp": 512,
+      "n_layers": 1,
+      "dropout": 0.0,
+      "max_seq_len": 3
+    },
+    "optimization": {
+      "optimizer": "adamw",
+      "learning_rate": 0.001,
+      "betas": [
+        0.9,
+        0.98
+      ],
+      "eps": 1e-08
+    },
+    "training": {
+      "train_seeds": [
+        0,
+        1,
+        2
+      ],
+      "weight_decays": [
+        0.0,
+        1.0
+      ],
+      "max_steps": 25000,
+      "eval_every": 100,
+      "memorize_threshold": 0.999,
+      "grok_threshold": 0.99,
+      "grok_consecutive_evals": 2,
+      "early_stop_threshold": 0.999,
+      "early_stop_patience": 5
+    },
+    "runtime": {
+      "device": "auto"
+    }
+  },
+  "config_fingerprint": "f189d27b603b120de180c3f2e30d07ae492a54dcd7cf01d15cfbc1298c4ccf75",
+  "device": "xpu",
+  "environment": {
+    "python": "3.14.11",
+    "torch": "2.16.0+xpu",
+    "platform": "win32",
+    "device_type": "xpu",
+    "device_name": "Intel(R) Arc(TM) Pro 140T GPU (32GB)",
+    "device_count": 1
+  },
+  "git": {
+    "revision": "724959df27d03df182fa8566bce96157c695acaa",
+    "clean": true
+  },
+  "code_digest": "306c99f3385834d6ee1c079d1f0c8ab508a131fc600ef2258a4b60f333edb702",
+  "created_at": "2026-12-25T15:53:21+00:00",
+  "updated_at": "2026-12-25T16:11:45+00:00",
+  "batch_dir": "results/formal/724959df-306c99f3-f189d27b",
+  "checkpoint_dir": "checkpoints/formal/724959df-306c99f3-f189d27b",
+  "runs": [
+    {
+      "run_id": "wd0_seed0",
+      "weight_decay": 0.0,
+      "train_seed": 0,
+      "status": "completed",
+      "steps_completed": 25000,
+      "events": {
+        "memorize_step": 100,
+        "grok_step": null,
+        "grok_consecutive_evals": 0,
+        "early_stop_streak": 0
+      },
+      "delay_steps": null,
+      "final_metrics": {
+        "step": 25000,
+        "train_loss": 5.531850533202487e-08,
+        "train_accuracy": 1.0,
+        "validation_loss": 8.464475631713867,
+        "validation_accuracy": 0.29543039202690125,
+        "weight_norm": 1117.234573546518
+      },
+      "metrics": "wd0_seed0/metrics.csv",
+      "manifest": "wd0_seed0/manifest.json",
+      "checkpoint_dir": "checkpoints/formal/724959df-306c99f3-f189d27b/wd0_seed0"
+    },
+    {
+      "run_id": "wd0_seed1",
+      "weight_decay": 0.0,
+      "train_seed": 1,
+      "status": "completed",
+      "steps_completed": 25000,
+      "events": {
+        "memorize_step": 100,
+        "grok_step": null,
+        "grok_consecutive_evals": 0,
+        "early_stop_streak": 0
+      },
+      "delay_steps": null,
+      "final_metrics": {
+        "step": 25000,
+        "train_loss": 4.3705846053399e-08,
+        "train_accuracy": 1.0,
+        "validation_loss": 7.033298492431641,
+        "validation_accuracy": 0.3177470862865448,
+        "weight_norm": 1017.546023464944
+      },
+      "metrics": "wd0_seed1/metrics.csv",
+      "manifest": "wd0_seed1/manifest.json",
+      "checkpoint_dir": "checkpoints/formal/724959df-306c99f3-f189d27b/wd0_seed1"
+    },
+    {
+      "run_id": "wd0_seed2",
+      "weight_decay": 0.0,
+      "train_seed": 2,
+      "status": "completed",
+      "steps_completed": 25000,
+      "events": {
+        "memorize_step": 100,
+        "grok_step": null,
+        "grok_consecutive_evals": 0,
+        "early_stop_streak": 0
+      },
+      "delay_steps": null,
+      "final_metrics": {
+        "step": 25000,
+        "train_loss": 5.90345585749219e-08,
+        "train_accuracy": 1.0,
+        "validation_loss": 2.510206937789917,
+        "validation_accuracy": 0.5196599364280701,
+        "weight_norm": 1031.1765782142215
+      },
+      "metrics": "wd0_seed2/metrics.csv",
+      "manifest": "wd0_seed2/manifest.json",
+      "checkpoint_dir": "checkpoints/formal/724959df-306c99f3-f189d27b/wd0_seed2"
+    },
+    {
+      "run_id": "wd1_seed0",
+      "weight_decay": 1.0,
+      "train_seed": 0,
+      "status": "completed",
+      "steps_completed": 2400,
+      "events": {
+        "memorize_step": 100,
+        "grok_step": 1900,
+        "grok_consecutive_evals": 6,
+        "early_stop_streak": 5
+      },
+      "delay_steps": 1800,
+      "final_metrics": {
+        "step": 2400,
+        "train_loss": 0.00047715817345306277,
+        "train_accuracy": 1.0,
+        "validation_loss": 0.0011675968999043107,
+        "validation_accuracy": 1.0,
+        "weight_norm": 28.48945818286646
+      },
+      "metrics": "wd1_seed0/metrics.csv",
+      "manifest": "wd1_seed0/manifest.json",
+      "checkpoint_dir": "checkpoints/formal/724959df-306c99f3-f189d27b/wd1_seed0"
+    },
+    {
+      "run_id": "wd1_seed1",
+      "weight_decay": 1.0,
+      "train_seed": 1,
+      "status": "completed",
+      "steps_completed": 2200,
+      "events": {
+        "memorize_step": 100,
+        "grok_step": 1600,
+        "grok_consecutive_evals": 7,
+        "early_stop_streak": 5
+      },
+      "delay_steps": 1500,
+      "final_metrics": {
+        "step": 2200,
+        "train_loss": 5.74494079046417e-05,
+        "train_accuracy": 1.0,
+        "validation_loss": 0.00025227401056326926,
+        "validation_accuracy": 1.0,
+        "weight_norm": 30.66963857952723
+      },
+      "metrics": "wd1_seed1/metrics.csv",
+      "manifest": "wd1_seed1/manifest.json",
+      "checkpoint_dir": "checkpoints/formal/724959df-306c99f3-f189d27b/wd1_seed1"
+    },
+    {
+      "run_id": "wd1_seed2",
+      "weight_decay": 1.0,
+      "train_seed": 2,
+      "status": "completed",
+      "steps_completed": 1500,
+      "events": {
+        "memorize_step": 100,
+        "grok_step": 900,
+        "grok_consecutive_evals": 7,
+        "early_stop_streak": 5
+      },
+      "delay_steps": 800,
+      "final_metrics": {
+        "step": 1500,
+        "train_loss": 0.0009182057110592723,
+        "train_accuracy": 1.0,
+        "validation_loss": 0.003808653447777033,
+        "validation_accuracy": 1.0,
+        "weight_norm": 25.21724322792791
+      },
+      "metrics": "wd1_seed2/metrics.csv",
+      "manifest": "wd1_seed2/manifest.json",
+      "checkpoint_dir": "checkpoints/formal/724959df-306c99f3-f189d27b/wd1_seed2"
+    }
+  ]
+}
