@@ -1,0 +1,56 @@
+# Experiment 002 — pilot configuration (protocol v1.0, frozen 2026-12-25).
+#
+# How to edit:
+#   - Every field has a short comment explaining its role.
+#   - The frozen protocol fixes most of these values. `main.py pilot` refuses
+#     to run if a frozen value differs, so an intentional change must first be
+#     documented in the README's "Protocol amendments" section.
+#   - Relative paths are resolved from the experiment root directory.
+
+[experiment]
+kind = "pilot"                    # pilot: one seed and one weight decay before the formal matrix
+output_root = "results/pilot"     # small committed artifacts: metrics.csv and manifest.json
+checkpoint_root = "checkpoints/pilot"  # local, Git-ignored training state and .pt checkpoints
+
+[data]
+root = "data"                     # folder containing the CSV snapshot and manifest.json
+modulus = 97                      # p in c = (a + b) mod p
+data_seed = 2025                  # seed of the fixed train/validation/test split
+train_file = "train.csv"          # gradient updates only
+validation_file = "validation.csv"  # monitoring, events and early stopping only
+test_file = "test.csv"            # loaded only by the final-test command
+manifest_file = "manifest.json"   # counts, columns and SHA-256 for each CSV
+
+[model]
+# Fixed one-layer decoder-only Transformer: 223,360 trainable parameters.
+d_model = 128                     # residual stream width
+n_heads = 4                       # attention heads; d_model must be divisible by n_heads
+d_mlp = 512                       # hidden width of the GELU MLP inside the block
+n_layers = 1                      # number of Transformer blocks
+dropout = 0.0                     # frozen at 0.0; no dropout is implemented
+max_seq_len = 3                   # input sequence [a, b, =]
+
+[optimization]
+optimizer = "adamw"               # only AdamW (decoupled weight decay) is implemented
+learning_rate = 0.001             # constant learning rate
+betas = [0.9, 0.98]               # AdamW beta1, beta2
+eps = 0.00000001                  # AdamW epsilon
+# NOTE: weight decay is the independent variable, so it is NOT set here.
+# It is varied through [training].weight_decays below.
+
+[training]
+train_seeds = [100]               # pilot seed 100; formal runs use 0, 1, 2 instead
+weight_decays = [1.0]             # pilot uses weight decay 1.0
+max_steps = 10000                 # maximum number of full-batch optimizer updates
+eval_every = 100                  # evaluate train/validation every N optimizer updates
+
+# Event definitions (frozen):
+memorize_threshold = 0.999        # T_mem: first eval with training accuracy >= 99.9%
+grok_threshold = 0.99             # a validation eval counts as "grokked" at >= 99%
+grok_consecutive_evals = 2        # T_grok: first of two consecutive evals >= grok_threshold
+early_stop_threshold = 0.999      # validation accuracy needed for the early-stop streak
+early_stop_patience = 5           # ... five consecutive evaluations at/above the threshold
+
+[runtime]
+# auto -> Intel XPU when available, otherwise CPU. xpu or cpu forces a device.
+device = "auto"

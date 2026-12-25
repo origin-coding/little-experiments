@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-> **状态：协议草稿，待审阅。** 尚未运行任何训练，也未查看任何测试样本。以下设计是提议；当本提示改为 **已冻结** 时，设计才正式固定。
+> **状态：已冻结（版本 1.0，2026-12-25）。** 协议在实现、任何训练运行和任何测试集评估之前冻结。冻结后的更改记录在[协议修订](#协议修订)中。
 
 ## 研究问题
 
@@ -129,7 +129,7 @@ uv run python scripts/analyze_data.py --check
 | 初始化 | 权重矩阵与嵌入来自 \(N(0, 0.02^2)\)，偏置为零，LayerNorm 缩放为 1、偏移为 0 |
 | 可训练参数 | 223,360 |
 
-本实验不做架构比较。模型从随机初始化开始训练，不使用预训练、数据增强或辅助目标。223,360 个参数是刻意选择：它对应一个已经跑通的参考配置，足以存储约 2.8 千个训练对，同时仍小到可以做快速全批更新。协议不声称它是最小或最优配置，本实验不改变模型规模；更大的模型是另一个问题。
+注意力使用 PyTorch 的 `F.scaled_dot_product_attention`（`is_causal=True`、`dropout_p=0.0`）；周围的投影、残差块与 MLP 由显式 PyTorch 模块组成。本实验不做架构比较。模型从随机初始化开始训练，不使用预训练、数据增强或辅助目标。223,360 个参数是刻意选择：它对应一个已经跑通的参考配置，足以存储约 2.8 千个训练对，同时仍小到可以做快速全批更新。协议不声称它是最小或最优配置，本实验不改变模型规模；更大的模型是另一个问题。
 
 ### 优化与训练日程
 
@@ -230,6 +230,28 @@ Device        Intel(R) Arc(TM) Pro 140T GPU (32GB)
 ```
 
 `torch` 与 `triton-xpu` 从 `pyproject.toml` 中声明的显式 PyTorch XPU 源解析。CPU 是受支持的回退设备；不要求 CUDA。上述环境已验证 `xpu.is_available()` 为真且存在一个 XPU 设备。未来的正式运行仍必须在每次运行的 manifest 中记录确切环境与设备。
+
+## 命令与可恢复运行
+
+所有命令都在本实验目录下运行。影响训练的每个参数都位于 `configs/` 下的 TOML 文件中；命令行只选择命令、配置文件和可选设备。
+
+```powershell
+uv run python main.py --help
+uv run python main.py smoke --config configs/pilot.toml --device auto --steps 3
+uv run python main.py pilot --config configs/pilot.toml --device auto
+uv run python main.py formal --config configs/formal.toml --device auto
+uv run python main.py final-test --batch-dir results/formal/<batch-id>
+uv run python main.py analyze --batch-dir results/formal/<batch-id>
+uv run pytest
+```
+
+- `smoke` 只跑少量真实数据的前向/反向/AdamW 更新，不写产物，也不加载测试集。
+- `pilot` 与 `formal` 是可恢复批处理。batch 目录是确定的：其 ID 由 Git revision、Python 源码摘要、配置指纹和实际解析出的设备组成。暂停后重新执行同一命令会从最新检查点继续未完成运行，并跳过已完成运行。修改配置、代码或设备会得到新的 batch；若与已有指纹不匹配，则拒绝续跑。
+- 检查点、优化器状态、RNG 状态和部分日志位于被 Git 忽略的 `checkpoints/<kind>/<batch-id>/<run-id>/`。小型 `metrics.csv` 与 `manifest.json` 位于 `results/<kind>/<batch-id>/<run-id>/`。
+- 训练中第一次按 Ctrl+C 会请求暂停：循环完成当前区间到下一个预定评估点，写入检查点并返回。重新执行同一命令即可继续。第二次 Ctrl+C 立即中止；上一个有效检查点仍然完好。
+- `formal` 与 `final-test` 在 Git 工作区不干净时拒绝运行。`final-test` 要求所有正式运行完成，并拒绝重复运行。`analyze` 要求存在 `test_metrics.csv`，并从已提交指标生成汇总表和图表。
+
+实现状态（2026-12-25）：训练/评估/分析流程及其测试已实现；`pytest`、Ruff、ty 通过，短 CPU 与 Intel XPU 冒烟测试成功。pilot、正式运行与最终测试**尚未**执行。
 
 ## 事件与指标
 
@@ -346,7 +368,9 @@ Anti-grokking；机制可解释性或傅里叶电路；其他运算、模数、�
 
 ## 协议修订
 
-暂无。这是版本 0，为待审阅草稿。
+| 版本 | 日期 | 更改 |
+| --- | --- | --- |
+| 1.0 | 2026-12-25 | 在实现、pilot 和正式运行之前首次冻结协议；原始设计未作改动。 |
 
 ## 参考文献
 

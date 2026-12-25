@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
-> **Status: protocol draft for review.** No training has been run and no test example has been evaluated. The design below is a proposal; it becomes frozen once this notice says **frozen**.
+> **Status: frozen (version 1.0, 2026-12-25).** The protocol was frozen before implementation and before any training run or test-set evaluation. Changes after freezing are recorded in [Protocol amendments](#protocol-amendments).
 
 ## Research question
 
@@ -129,7 +129,7 @@ One fixed, small, decoder-only Transformer:
 | Initialisation | weight matrices and embeddings from \(N(0, 0.02^2)\), biases zero, LayerNorm scale 1 and shift 0 |
 | Trainable parameters | 223,360 |
 
-No architecture comparison is part of this experiment. The model is trained from random initialisation; there is no pretraining, data augmentation, or auxiliary objective. The 223,360-parameter size is deliberate: it matches the working reference configuration and is large enough to store about 2.8k training pairs, while remaining small enough for rapid full-batch steps. It is not claimed to be minimal or optimal, and model size is not varied here; larger models are a separate question.
+Attention uses PyTorch's `F.scaled_dot_product_attention` with `is_causal=True` and `dropout_p=0.0`; the surrounding projections, residual block, and MLP are explicit PyTorch modules. No architecture comparison is part of this experiment. The model is trained from random initialisation; there is no pretraining, data augmentation, or auxiliary objective. The 223,360-parameter size is deliberate: it matches the working reference configuration and is large enough to store about 2.8k training pairs, while remaining small enough for rapid full-batch steps. It is not claimed to be minimal or optimal, and model size is not varied here; larger models are a separate question.
 
 ### Optimisation and training schedule
 
@@ -230,6 +230,28 @@ Device        Intel(R) Arc(TM) Pro 140T GPU (32GB)
 ```
 
 `torch` and `triton-xpu` are resolved from the explicit PyTorch XPU index declared in `pyproject.toml`. CPU is a supported fallback; CUDA is not required. `xpu.is_available()` and one XPU device were verified for the environment above. Future formal runs must still record the exact environment and device in each manifest.
+
+## Commands and resumability
+
+Run all commands from this experiment directory. Every training parameter lives in the TOML files under `configs/`; the command line only chooses the command, config file, and optionally a device.
+
+```powershell
+uv run python main.py --help
+uv run python main.py smoke --config configs/pilot.toml --device auto --steps 3
+uv run python main.py pilot --config configs/pilot.toml --device auto
+uv run python main.py formal --config configs/formal.toml --device auto
+uv run python main.py final-test --batch-dir results/formal/<batch-id>
+uv run python main.py analyze --batch-dir results/formal/<batch-id>
+uv run pytest
+```
+
+- `smoke` runs a few real-data forward/backward/AdamW steps without writing artifacts and without loading the test split.
+- `pilot` and `formal` are resumable batches. The batch directory is deterministic: its ID combines the Git revision, the Python source digest, the configuration fingerprint, and the resolved device. Rerunning the same command after a pause resumes unfinished runs from their latest checkpoint and skips completed runs. A changed config/code/device produces a different batch (or is refused when an existing fingerprint mismatches).
+- Checkpoints, optimizer state, RNG state, and partial logs live under Git-ignored `checkpoints/<kind>/<batch-id>/<run-id>/`. Small `metrics.csv` and `manifest.json` artifacts live under `results/<kind>/<batch-id>/<run-id>/`.
+- During training, the first Ctrl+C requests a pause: the loop finishes the current interval to the next scheduled evaluation, writes the checkpoint, and returns. Rerunning the same command resumes from that point. A second Ctrl+C aborts immediately; the last valid checkpoint remains intact.
+- `formal` and `final-test` refuse to run on a dirty Git worktree. `final-test` requires all formal runs to be complete and refuses to run a second time. `analyze` requires `test_metrics.csv` and generates summary tables and figures from the committed metrics.
+
+Implementation status (2026-12-25): the training/evaluation/analysis pipeline and its tests are implemented; `pytest`, Ruff, and ty pass, and short CPU and Intel XPU smoke tests succeeded. The pilot, formal runs, and final test have **not** been executed yet.
 
 ## Events and metrics
 
@@ -346,7 +368,9 @@ The experiment is complete when:
 
 ## Protocol amendments
 
-None yet. This is version 0, a draft under review.
+| Version | Date | Change |
+| --- | --- | --- |
+| 1.0 | 2026-12-25 | Initial protocol frozen before implementation, pilot, and formal runs. No changes to the original design. |
 
 ## References
 
