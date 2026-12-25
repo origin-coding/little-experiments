@@ -2,6 +2,8 @@
 
 English | [简体中文](README.zh-CN.md)
 
+Full report: [English](REPORT.md) | [简体中文](REPORT.zh-CN.md)
+
 > **Status: frozen (version 1.0, 2026-12-25).** The protocol was frozen before implementation and before any training run or test-set evaluation. Changes after freezing are recorded in [Protocol amendments](#protocol-amendments).
 
 ## Research question
