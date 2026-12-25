@@ -1,0 +1,83 @@
+{
+  "name": "modular_addition_p97",
+  "description": "All ordered pairs (a, b) in {0, ..., 96}^2 with target (a + b) mod 97.",
+  "modulus": 97,
+  "task": "c = (a + b) mod 97",
+  "id_rule": "id = a * 97 + b",
+  "data_seed": 2025,
+  "split": {
+    "method": "random.Random(data_seed).shuffle(list(range(97 * 97))); contiguous slices in order",
+    "order": [
+      "train",
+      "validation",
+      "test"
+    ],
+    "sizes": {
+      "train": 2823,
+      "validation": 941,
+      "test": 5645
+    }
+  },
+  "columns": {
+    "split_files": [
+      "id",
+      "a",
+      "b",
+      "target"
+    ],
+    "combined": [
+      "id",
+      "a",
+      "b",
+      "target",
+      "split"
+    ]
+  },
+  "row_order": {
+    "split_files": "id ascending",
+    "combined": "split in train, validation, test order; then id ascending"
+  },
+  "files": {
+    "train.csv": {
+      "rows": 2823,
+      "columns": [
+        "id",
+        "a",
+        "b",
+        "target"
+      ],
+      "sha256": "56bcb9b451fae67dd95724a9eb83852f437fbba6df4241245887a30a3ddba4e5"
+    },
+    "validation.csv": {
+      "rows": 941,
+      "columns": [
+        "id",
+        "a",
+        "b",
+        "target"
+      ],
+      "sha256": "656b270a394ec26fce203f7824aae5e4271cfef2e60be6b357b18fabb7a8d454"
+    },
+    "test.csv": {
+      "rows": 5645,
+      "columns": [
+        "id",
+        "a",
+        "b",
+        "target"
+      ],
+      "sha256": "5de78992fd726bba9e7703f858aad6d981ce4c92f5b876cd2277d9e5f8573792"
+    },
+    "modular_addition_p97.csv": {
+      "rows": 9409,
+      "columns": [
+        "id",
+        "a",
+        "b",
+        "target",
+        "split"
+      ],
+      "sha256": "2c70b185f7f1adeefe940ba5c3a727da304c4bea082100a012531f466696ac2e"
+    }
+  }
+}

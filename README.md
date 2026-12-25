@@ -20,7 +20,8 @@ The goal is not necessarily to produce novel research. Instead, each experiment 
 
 | ID | Experiment | Topic | Status |
 | --- | --- | --- | --- |
-| 001 | [Label Noise Memorization](experiments/001-label-noise-memorization/) | Memorization dynamics under synthetic label noise | In progress |
+| 001 | [Label Noise Memorization](experiments/001-label-noise-memorization/) | Memorization dynamics under synthetic label noise | Completed |
+| 002 | [Grokking on Modular Addition](experiments/002-grokking-modular-addition/) | Delayed generalization on modular addition | Protocol draft |
 
 ## Structure
 
