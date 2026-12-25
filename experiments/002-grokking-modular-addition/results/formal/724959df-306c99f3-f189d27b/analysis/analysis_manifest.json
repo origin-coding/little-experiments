@@ -1,0 +1,14 @@
+{
+  "batch_id": "724959df-306c99f3-f189d27b",
+  "source_batch_manifest": "batch_manifest.json",
+  "source_test_manifest_sha256": "11041ed5059ebc91ac02eaa6ea1d570d27922f9b08f7f44bac5b54bd1cc4d867",
+  "files": {
+    "results/formal/724959df-306c99f3-f189d27b/analysis/run_summary.csv": "6abcbe5a4cdcb513f739fc711f581288e84433f7596e45861d350a5d9cb08ceb",
+    "results/formal/724959df-306c99f3-f189d27b/analysis/condition_summary.csv": "c03674e744a83da9d88440c197bc6011d72843b80715ecc27627954dd8acc1bb",
+    "results/formal/724959df-306c99f3-f189d27b/analysis/figures/accuracy_curves.png": "70c4c928a04dc0c774cabd296faff1c6c6a5aac077fe8fbcc60e1584321ac655",
+    "results/formal/724959df-306c99f3-f189d27b/analysis/figures/loss_curves.png": "2a4012a8b492716c039114fb82cc2d8c28f8fb7da93e40c280e3337acc1e95a6",
+    "results/formal/724959df-306c99f3-f189d27b/analysis/figures/weight_norm.png": "6438148d2904254d849939052e0eeccf33bd393fe294841a3c8f84453b0bbf38",
+    "results/formal/724959df-306c99f3-f189d27b/analysis/figures/event_timeline.png": "593dc7987e01a9c2d41e414b342f046fe42eb12b053e1c6fbfbb9c9088e377b1",
+    "results/formal/724959df-306c99f3-f189d27b/analysis/summary.md": "06ece07a0ca79007ad2b50d93e446c768edd7d69aaf7922855cefdebc777b440"
+  }
+}

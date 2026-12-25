@@ -83,8 +83,9 @@ def _style_step_axis(axis: Any, max_step: int) -> None:
     """Show early grokking steps and the 25k right-censored region together."""
 
     axis.set_xscale("symlog", linthresh=100, linscale=1.0)
-    ticks = [100, 500, 1000, 2000, 5000, 10000, max_step]
-    ticks = sorted({tick for tick in ticks if tick <= max_step})
+    # Sparse ticks keep labels readable in the two-panel accuracy figure.
+    ticks = sorted({100, 1000, 5000, max_step})
+    ticks = [tick for tick in ticks if tick <= max_step]
     axis.set_xticks([0, *ticks])
     axis.set_xticklabels([str(value) for value in [0, *ticks]])
     axis.minorticks_off()
@@ -317,11 +318,16 @@ def _plot_accuracy_curves(
             label="T_grok (first of two val evals ≥ 0.99)",
         ),
     ]
-    axes[1].legend(
-        handles=legend_handles, loc="lower right", fontsize=8, framealpha=0.9
-    )
     fig.suptitle("Training and validation accuracy by condition and seed", fontsize=13)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0.0, 0.12, 1.0, 0.96))
+    fig.legend(
+        handles=legend_handles,
+        loc="lower center",
+        bbox_to_anchor=(0.5, 0.0),
+        ncol=4,
+        fontsize=8,
+        frameon=False,
+    )
     return _figure_bytes(fig)
 
 

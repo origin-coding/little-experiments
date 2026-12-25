@@ -251,7 +251,28 @@ uv run pytest
 - During training, the first Ctrl+C requests a pause: the loop finishes the current interval to the next scheduled evaluation, writes the checkpoint, and returns. Rerunning the same command resumes from that point. A second Ctrl+C aborts immediately; the last valid checkpoint remains intact.
 - `formal` and `final-test` refuse to run on a dirty Git worktree. `final-test` requires all formal runs to be complete and refuses to run a second time. `analyze` requires `test_metrics.csv` and generates summary tables and figures from the committed metrics.
 
-Implementation status (2026-12-25): the training/evaluation/analysis pipeline and its tests are implemented; `pytest`, Ruff, and ty pass, and short CPU and Intel XPU smoke tests succeeded. The pilot, formal runs, and final test have **not** been executed yet.
+Implementation and run status (2026-12-25): the pipeline is implemented and tested; the pilot, all six formal runs, the one-time final test, and the analysis have been completed. See [Results](#results-formal-batch-724959df-306c99f3-f189d27b).
+
+## Results (formal batch `724959df-306c99f3-f189d27b`)
+
+The pilot passed its pre-declared criterion on seed 100 with weight decay 1.0: `T_mem = 100`, `T_grok = 1500`, delay 1400 steps. The formal batch then ran all six runs from clean revision `724959df27d03df182fa8566bce96157c695acaa` on Intel XPU with 223,360 parameters. Tables and figures are in [`analysis/summary.md`](results/formal/724959df-306c99f3-f189d27b/analysis/summary.md); the one-time test results are in [`test_metrics.csv`](results/formal/724959df-306c99f3-f189d27b/test_metrics.csv).
+
+| weight_decay | seed | steps | T_mem | T_grok | delay | val@T_mem | final val | test@T_mem | final test |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.0 | 0 | 25,000 | 100 | >25,000 | — | 16.79% | 29.54% | 17.11% | 29.76% |
+| 0.0 | 1 | 25,000 | 100 | >25,000 | — | 26.78% | 31.77% | 27.40% | 31.53% |
+| 0.0 | 2 | 25,000 | 100 | >25,000 | — | 29.65% | 51.97% | 30.20% | 55.27% |
+| 1.0 | 0 | 2,400 | 100 | 1,900 | 1,800 | 17.22% | 100.00% | 17.48% | 100.00% |
+| 1.0 | 1 | 2,200 | 100 | 1,600 | 1,500 | 26.89% | 100.00% | 27.90% | 100.00% |
+| 1.0 | 2 | 1,500 | 100 | 900 | 800 | 29.86% | 100.00% | 30.36% | 100.00% |
+
+- All six runs memorised the training set by step 100. At that point validation accuracy was only 16.79–29.86% and test accuracy 17.11–30.36%, so early training accuracy did not imply generalisation.
+- With `weight_decay = 1.0`, all three seeds grokked: `T_grok` was 900, 1,600 and 1,900 steps (median 1,600), and the delay after `T_mem` was 800, 1,500 and 1,800 steps (median 1,500). All three final validation and test accuracies were 100%. Validation early-stopping ended these runs at 2,400, 2,200 and 1,500 steps.
+- With `weight_decay = 0.0`, no seed reached 99% validation accuracy within 25,000 steps (three right-censored runs). Final validation accuracy was 29.54%, 31.77% and 51.97%; final test accuracy was 29.76%, 31.53% and 55.27%. Seed 2 improved furthest but stayed far below the 99% criterion.
+- As a secondary observation, the total parameter L2 norm of the zero-decay runs grew to about 1,018–1,117 by the end, versus 25.22–30.67 for the decayed runs. This is descriptive only; no internal mechanism is inferred.
+- Thus **H1 and H2 are supported within the frozen protocol**: in this setting, delayed generalisation appeared after memorisation in every weight-decay-1.0 run and did not reach the declared 99% criterion in any zero-decay run within budget. The confirmatory test set showed the same pattern and was not used for any selection decision.
+
+These are three seeds for one modulus, one fixed split, one small architecture, and two weight-decay levels. The numbers are descriptive; no significance test is claimed. In particular, the zero-decay result is conditional on 30% training data and a 25,000-step budget, not a universal claim that grokking requires weight decay. Definitions, scope, and limitations are those of the frozen protocol above.
 
 ## Events and metrics
 

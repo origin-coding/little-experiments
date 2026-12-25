@@ -1,0 +1,112 @@
+{
+  "format_version": 1,
+  "batch_id": "724959df-306c99f3-f189d27b",
+  "created_at": "2026-12-25T16:12:08+00:00",
+  "git": {
+    "revision": "85e918d6b9b59f9246939425896c7deb7722875b",
+    "clean": true
+  },
+  "code_digest": "306c99f3385834d6ee1c079d1f0c8ab508a131fc600ef2258a4b60f333edb702",
+  "device": "xpu",
+  "environment": {
+    "python": "3.14.11",
+    "torch": "2.16.0+xpu",
+    "platform": "win32",
+    "device_type": "xpu",
+    "device_name": "Intel(R) Arc(TM) Pro 140T GPU (32GB)",
+    "device_count": 1
+  },
+  "data": {
+    "test_file": "test.csv",
+    "test_sha256": "5de78992fd726bba9e7703f858aad6d981ce4c92f5b876cd2277d9e5f8573792",
+    "test_rows": 5645
+  },
+  "test_metrics_sha256": "df32e1c8a30c6b93e5a98ad88001c50f06402afc5094db0565d893ff7ad3dc72",
+  "checkpoints": [
+    {
+      "run_id": "wd0_seed0",
+      "checkpoint": "memorize",
+      "path": "checkpoints/formal/724959df-306c99f3-f189d27b/wd0_seed0/memorize.pt",
+      "step": 100,
+      "sha256": "d562263a4194b2d680af63c981547b1feb88b95404d696bc3c50e0886e40bfa6"
+    },
+    {
+      "run_id": "wd0_seed0",
+      "checkpoint": "final",
+      "path": "checkpoints/formal/724959df-306c99f3-f189d27b/wd0_seed0/final.pt",
+      "step": 25000,
+      "sha256": "51493c85aece3e73ae39a2e1a6213447ba64a275c724aabb880134966b07e69c"
+    },
+    {
+      "run_id": "wd0_seed1",
+      "checkpoint": "memorize",
+      "path": "checkpoints/formal/724959df-306c99f3-f189d27b/wd0_seed1/memorize.pt",
+      "step": 100,
+      "sha256": "418f772575fbe9322e01d5682de23761476ae4a49e92cf817b968068e142c8d5"
+    },
+    {
+      "run_id": "wd0_seed1",
+      "checkpoint": "final",
+      "path": "checkpoints/formal/724959df-306c99f3-f189d27b/wd0_seed1/final.pt",
+      "step": 25000,
+      "sha256": "a99df801a3ebc7b1dd3fa2b00dec3db54e0947533bac4cd02d94889101eb360e"
+    },
+    {
+      "run_id": "wd0_seed2",
+      "checkpoint": "memorize",
+      "path": "checkpoints/formal/724959df-306c99f3-f189d27b/wd0_seed2/memorize.pt",
+      "step": 100,
+      "sha256": "9a2d48293e3a7d3d9bd97d2f7149dd74d76e2c0a3b3ba9d2a437dbcd69c99a5d"
+    },
+    {
+      "run_id": "wd0_seed2",
+      "checkpoint": "final",
+      "path": "checkpoints/formal/724959df-306c99f3-f189d27b/wd0_seed2/final.pt",
+      "step": 25000,
+      "sha256": "727ca30846b5b42bfdf8c3c0d5a955d96aa77232e847b0eaaa2a98e1529ce2a1"
+    },
+    {
+      "run_id": "wd1_seed0",
+      "checkpoint": "memorize",
+      "path": "checkpoints/formal/724959df-306c99f3-f189d27b/wd1_seed0/memorize.pt",
+      "step": 100,
+      "sha256": "5fcdeba5f562a0a4ba24d5c3eddb22657b8476a9076ebcd6574d3ec4269da3f4"
+    },
+    {
+      "run_id": "wd1_seed0",
+      "checkpoint": "final",
+      "path": "checkpoints/formal/724959df-306c99f3-f189d27b/wd1_seed0/final.pt",
+      "step": 2400,
+      "sha256": "6aa4550cac00410492f638eb57a3407042b1516ddff9dc2bd067d78f16cdf0e5"
+    },
+    {
+      "run_id": "wd1_seed1",
+      "checkpoint": "memorize",
+      "path": "checkpoints/formal/724959df-306c99f3-f189d27b/wd1_seed1/memorize.pt",
+      "step": 100,
+      "sha256": "ff24a37277a3c07d40669d40f3225c5c9e43688ffef07089c32aba946fca4c53"
+    },
+    {
+      "run_id": "wd1_seed1",
+      "checkpoint": "final",
+      "path": "checkpoints/formal/724959df-306c99f3-f189d27b/wd1_seed1/final.pt",
+      "step": 2200,
+      "sha256": "1afee3f6f0826f89e45639acef4f8c700fee7ce5f5e2628085014fa06bb8df23"
+    },
+    {
+      "run_id": "wd1_seed2",
+      "checkpoint": "memorize",
+      "path": "checkpoints/formal/724959df-306c99f3-f189d27b/wd1_seed2/memorize.pt",
+      "step": 100,
+      "sha256": "44faf6651344c521bcf2a923ef6400f352a68d2d116a36daf33acb04ccfbf6fe"
+    },
+    {
+      "run_id": "wd1_seed2",
+      "checkpoint": "final",
+      "path": "checkpoints/formal/724959df-306c99f3-f189d27b/wd1_seed2/final.pt",
+      "step": 1500,
+      "sha256": "4751eb9818c0c169beab2c3ce6243285d0c4c147261343e8bc9157450df9992b"
+    }
+  ],
+  "note": "Test set used once after all formal runs; never used for tuning or selection."
+}
